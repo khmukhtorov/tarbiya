@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tarbiya — Inspection & Evaluation System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0f1729; --bg2:#16223c; --card:#1c2942; --card2:#22304d;
+    --line:#2c3c5c; --text:#e8eef9; --muted:#9fb0cc; --brand:#3b82f6;
+    --brand2:#22c55e; --warn:#f59e0b; --bad:#ef4444; --good:#22c55e;
+    --accent:#8b5cf6; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;font-family:'Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--text);}
+  a{color:var(--brand);text-decoration:none}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit}
+  .hidden{display:none !important}
+
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(1200px 600px at 30% -10%,#1e3a8a33,transparent),var(--bg);padding:20px}
+  .login-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);
+    border-radius:18px;padding:34px;box-shadow:var(--shadow)}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .brand .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--brand),var(--accent));
+    display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+  .brand h1{font-size:20px;margin:0}
+  .sub{color:var(--muted);font-size:13px;margin:2px 0 22px}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+  .inp{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);
+    background:var(--bg2);color:var(--text);font-size:15px;outline:none}
+  .inp:focus{border-color:var(--brand)}
+  .inp.sm{padding:7px 9px;font-size:13px;width:90px}
+  .btn{width:100%;padding:12px;border:none;border-radius:10px;background:var(--brand);color:#fff;
+    font-weight:700;font-size:15px;margin-top:18px}
+  .btn:hover{filter:brightness(1.08)}
+  .btn.sec{background:var(--card2);border:1px solid var(--line)}
+  .btn.sm{width:auto;padding:8px 14px;margin:0;font-size:13px}
+  .btn.danger{background:var(--bad)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .msg{margin-top:14px;font-size:13px;padding:10px 12px;border-radius:8px;display:none}
+  .msg.err{display:block;background:#7f1d1d44;border:1px solid #ef444466;color:#fecaca}
+  .langbar{display:flex;gap:6px;justify-content:center;margin-top:18px}
+  .langbar button{background:transparent;border:1px solid var(--line);color:var(--muted);
+    padding:5px 10px;border-radius:8px;font-size:12px}
+  .langbar button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+
+  #app{display:none;min-height:100vh}
+  .shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+  .side{background:var(--bg2);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column}
+  .side .brand{margin-bottom:24px}
+  .nav{display:flex;flex-direction:column;gap:4px;flex:1}
+  .nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;
+    border:none;color:var(--muted);padding:11px 12px;border-radius:10px;font-size:14px}
+  .nav button:hover{background:var(--card)}
+  .nav button.active{background:var(--brand);color:#fff}
+  .nav .ico{width:20px;text-align:center}
+  .userbox{border-top:1px solid var(--line);padding-top:14px;margin-top:8px}
+  .userbox .who{font-weight:700;font-size:14px}
+  .main{padding:26px 30px;overflow:auto}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+  .topbar h2{margin:0;font-size:22px}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .controls select,.controls input{padding:9px 11px;border-radius:9px;border:1px solid var(--line);
+    background:var(--card);color:var(--text);font-size:13px}
+
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .kpi .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .kpi .val{font-size:28px;font-weight:800;margin-top:6px}
+  .kpi .bar{height:6px;border-radius:6px;background:var(--bg2);margin-top:10px;overflow:hidden}
+  .kpi .bar i{display:block;height:100%;border-radius:6px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+  .card h3{margin:0 0 14px;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .chartwrap{position:relative;height:300px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+  tr:hover td{background:var(--card2)}
+  .pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+  .pill.good{background:#14532d66;color:#86efac}
+  .pill.warn{background:#78350f66;color:#fcd34d}
+  .pill.bad{background:#7f1d1d66;color:#fca5a5}
+  .pill.info{background:#1e3a8a66;color:#93c5fd}
+  .pill.role{background:#4c1d9566;color:#c4b5fd;text-transform:capitalize}
+  .score{font-weight:800}
+  .row-actions button{margin-right:6px;margin-bottom:4px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}.shell{grid-template-columns:1fr}
+    .side{flex-direction:row;flex-wrap:wrap;position:sticky;top:0;z-index:20}.nav{flex-direction:row;flex-wrap:wrap}}
+
+  .modal-bg{position:fixed;inset:0;background:#0008;display:none;align-items:flex-start;justify-content:center;
+    padding:40px 16px;z-index:50;overflow:auto}
+  .modal-bg.open{display:flex}
+  .modal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;
+    max-width:520px;box-shadow:var(--shadow)}
+  .modal h3{margin:0 0 16px}
+  .modal .field{margin-bottom:12px}
+  .modal label{margin:0 0 5px}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+  .check-row{display:flex;gap:10px;flex-wrap:wrap}
+  .check-row label{display:flex;align-items:center;gap:6px;background:var(--bg2);padding:8px 12px;
+    border-radius:9px;border:1px solid var(--line);cursor:pointer;margin:0;color:var(--text)}
+  .check-row input{width:auto}
+  .empty{text-align:center;color:var(--muted);padding:30px;font-size:14px}
+  .banner{background:#78350f44;border:1px solid var(--warn);color:#fcd34d;padding:12px 16px;
+    border-radius:10px;margin-bottom:18px;font-size:13px}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--card2);border:1px solid var(--line);
+    padding:14px 18px;border-radius:10px;box-shadow:var(--shadow);z-index:80;display:none;font-size:14px}
+  .toast.show{display:block}
+  .topbar .langbar{margin:0}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="login-card">
+    <div class="brand"><div class="logo">☪</div><div><h1>Tarbiya</h1></div></div>
+    <div class="sub" data-i18n="loginSub">Inspection & Evaluation System</div>
+    <label data-i18n="email">Email</label>
+    <input id="li_email" class="inp" type="email" autocomplete="username" placeholder="name@example.com" />
+    <label data-i18n="password">Password</label>
+    <input id="li_pass" class="inp" type="password" autocomplete="current-password" placeholder="••••••••" />
+    <button class="btn" id="li_btn" data-i18n="signIn">Sign In</button>
+    <div class="msg" id="li_msg"></div>
+    <div class="langbar" id="loginLangs"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="shell">
+    <aside class="side">
+      <div class="brand"><div class="logo">☪</div><div><h1 style="font-size:18px;margin:0">Tarbiya</h1></div></div>
+      <nav class="nav" id="nav"></nav>
+      <div class="userbox">
+        <div class="who" id="ub_name">—</div>
+        <div><span class="pill role" id="ub_role">—</span></div>
+        <div class="langbar" id="appLangs" style="margin:12px 0"></div>
+        <button class="btn sec sm" id="logoutBtn" style="width:100%" data-i18n="logout">Log out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <div id="setupBanner" class="banner hidden"></div>
+      <div class="topbar"><h2 id="viewTitle">Dashboard</h2><div class="controls" id="viewControls"></div></div>
+      <div id="view"></div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* ============================================================
+   FIREBASE CONFIG — paste your keys (Console → Project settings).
+   While placeholders remain, the app runs in DEMO MODE.
+============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyDNWA74lRIaHk0imauNd2TWw8c9yvZ64uk",
+  authDomain: "tarbiya-6bcd1.firebaseapp.com",
+  projectId: "tarbiya-6bcd1",
+  storageBucket: "tarbiya-6bcd1.firebasestorage.app",
+  messagingSenderId: "509111650363",
+  appId: "1:509111650363:web:9c3bd1057cac357946741e",
+  measurementId: "G-R1W602GY9J"
+};
+const DEMO = firebaseConfig.apiKey === "YOUR_API_KEY";
+
+const PRAYERS = ["fajr","dhuhr","asr","maghrib","isha","tahajjud"]; // 6 daily prayers incl. Tahajjud
+const STARTER_TEST = {"title": "İrşad Ekseni — 30 савол / 30 Soruluk Test", "book": "İrşad Ekseni — Fethullah Gülen Hocaefendi", "groupId": "", "questions": [{"type": "mcq", "q": "Иршод дар китоб асосан ба чӣ ишора мекунад? / İrşad kitapta esas olarak neyi ifade eder?", "options": ["Иқтисод / Ekonomi", "Ҳидоят ва роҳнамоии инсонҳо ба хайр / İnsanları hayra yönlendirme ve rehberlik etme", "Сиёсат / Siyaset", "Савдо / Ticaret"], "answer": 1}, {"type": "mcq", "q": "Асоси қуръонии иршод кадом аст? / İrşadın Kur'ânî temeli nedir?", "options": ["Намоз / Namaz", "Ҳаҷ / Hac", "Амр ба маъруф ва наҳй аз мункар / Emr-i bi’l-ma‘ruf ve nehy-i ani’l-münker", "Закот / Zekât"], "answer": 2}, {"type": "mcq", "q": "Кӣ вазифаи иршодро ба дӯш дорад? / İrşad görevi kime aittir?", "options": ["Фақат уламо / Sadece âlimler", "Фақат давлат / Sadece devlet", "Ҳар мусулмон ба қадри тавоноияш / Her Müslüman gücü nispetinde", "Фақат имомон / Sadece imamlar"], "answer": 2}, {"type": "mcq", "q": "Мақсади амр ба маъруф чист? / Emr-i bi’l-ma‘rufun amacı nedir?", "options": ["Паҳн кардани некӣ / İyiliği yaymak", "Ҷазо додан / Cezalandırmak", "Баҳс кардан / Tartışmak", "Ҳукмронӣ кардан / Hükmetmek"], "answer": 0}, {"type": "mcq", "q": "Наҳй аз мункар чӣ маъно дорад? / Nehy-i ani’l-münker ne anlama gelir?", "options": ["Даъват ба илм / İlme davet", "Пешгирии бадӣ / Kötülüğü önlemek", "Омӯзиши забон / Dil öğretimi", "Сайёҳат / Seyahat"], "answer": 1}, {"type": "mcq", "q": "Дар иҷрои ин вазифа кадом хислат муҳим аст? / Bu görevin yerine getirilmesinde hangi özellik önemlidir?", "options": ["Ғазаб / Öfke", "Ҳакимона амал кардан / Hikmetle hareket etmek", "Сахтгирӣ / Sertlik", "Таассуб / Taassup"], "answer": 1}, {"type": "mcq", "q": "Ихлос чӣ маъно дорад? / İhlâs ne demektir?", "options": ["Машҳур шудан / Meşhur olmak", "Амалро танҳо барои ризои Худо кардан / Ameli yalnız Allah rızası için yapmak", "Бой шудан / Zengin olmak", "Суханварӣ / Hitabet"], "answer": 1}, {"type": "mcq", "q": "Бузургтарин хатари хидмат чист? / Hizmetteki en büyük tehlike nedir?", "options": ["Ихлос / İhlâs", "Риё ва худнамоӣ / Riya ve gösteriş", "Илм / İlim", "Сабр / Sabır"], "answer": 1}, {"type": "mcq", "q": "Бе ихлос натиҷаи хидмат чӣ мешавад? / İhlâs olmadan hizmetin sonucu ne olur?", "options": ["Баракат меафзояд / Bereket artar", "Самара кам мешавад / Verim azalır", "Илм зиёд мешавад / İlim artar", "Ҷомеа пеш меравад / Toplum ilerler"], "answer": 1}, {"type": "mcq", "q": "Кадом роҳи таъсирбахштарини иршод аст? / En etkili irşad yöntemi hangisidir?", "options": ["Ҷидол / Münakaşa", "Намунаи хуб будан / Güzel örnek olmak", "Маҷбур кардан / Zorlamak", "Танқид / Eleştirmek"], "answer": 1}, {"type": "mcq", "q": "Пеш аз сухан гуфтан инсон бояд чӣ кор кунад? / İnsan konuşmadan önce ne yapmalıdır?", "options": ["Намуна шавад / Örnek olmalıdır", "Баҳс кунад / Tartışmalıdır", "Амр диҳад / Emir vermelidir", "Ҳукм кунад / Hükmetmelidir"], "answer": 0}, {"type": "mcq", "q": "Ахлоқи нек дар иршод чӣ нақш дорад? / Güzel ahlâkın irşaddaki rolü nedir?", "options": ["Бефоида аст / Faydasızdır", "Асосӣ аст / Esastır", "Дуюмдараҷа аст / İkincildir", "Нолозим аст / Gereksizdir"], "answer": 1}, {"type": "mcq", "q": "Ҳисба дар таърихи ислом чӣ буд? / Hisbe İslam tarihinde neydi?", "options": ["Низоми таълим / Eğitim sistemi", "Назорати ахлоқӣ ва иҷтимоӣ / Toplumsal ve ahlâkî denetim", "Артиш / Ordu", "Суд / Mahkeme"], "answer": 1}, {"type": "mcq", "q": "Муҳтасиб кист? / Muhtesib kimdir?", "options": ["Олим / Âlim", "Масъули ҳисба / Hisbe görevlisi", "Тоҷир / Tüccar", "Қозӣ / Kadı"], "answer": 1}, {"type": "mcq", "q": "Ҳадафи ҳисба чӣ буд? / Hisbenin amacı neydi?", "options": ["Ҳифзи манфиати ҷамъият / Toplum yararını korumak", "Ҷанг / Savaş", "Савдо / Ticaret", "Сайёҳат / Seyahat"], "answer": 0}, {"type": "mcq", "q": "Омӯзгор чӣ гуна иршод мекунад? / Öğretmen nasıl irşad eder?", "options": ["Бо таълим ва намуна / Eğitim ve örneklikle", "Бо ҷазо / Cezayla", "Бо сиёсат / Siyasetle", "Бо маҷбуркунӣ / Zorlamayla"], "answer": 0}, {"type": "mcq", "q": "Кадом соҳа метавонад василаи иршод бошад? / Hangi alan irşad vesilesi olabilir?", "options": ["Маориф / Eğitim", "Матбуот / Medya", "Хидмати иҷтимоӣ / Sosyal hizmet", "Ҳамаи боло / Hepsi"], "answer": 3}, {"type": "mcq", "q": "Дар ҷомеаи гуногунандеш иршод бояд чӣ гуна бошад? / Çoğulcu toplumlarda irşad nasıl olmalıdır?", "options": ["Бо таҳаммул ва ҳикмат / Hoşgörü ve hikmetle", "Бо зӯрӣ / Zorla", "Бо таҳқир / Hakaretle", "Бо душманӣ / Düşmanlıkla"], "answer": 0}, {"type": "mcq", "q": "Аввалин майдони иршод кадом аст? / İrşadın ilk alanı neresidir?", "options": ["Худи инсон / Kişinin kendisi", "Давлат / Devlet", "Бозор / Pazar", "Матбуот / Medya"], "answer": 0}, {"type": "mcq", "q": "Пеш аз ислоҳи дигарон чӣ лозим аст? / Başkalarını düzeltmeden önce ne gerekir?", "options": ["Худро ислоҳ кардан / Kendini düzeltmek", "Амр додан / Emir vermek", "Танқид кардан / Eleştirmek", "Мубоҳиса / Tartışma"], "answer": 0}, {"type": "mcq", "q": "Кадом сифати даъватгар муҳим аст? / Tebliğ insanı için hangi vasıf önemlidir?", "options": ["Сабр / Sabır", "Ғазаб / Öfke", "Шӯҳратталабӣ / Şöhret arzusu", "Таассуб / Taassup"], "answer": 0}, {"type": "mcq", "q": "Муомилаи даъватгар бояд чӣ гуна бошад? / Bir irşad insanının yaklaşımı nasıl olmalıdır?", "options": ["Раҳмдилона / Merhametli", "Дағалона / Kaba", "Таҳқиромез / Aşağılayıcı", "Сахтгирона / Sert"], "answer": 0}, {"type": "mcq", "q": "Кадом усул бештар дилҳоро мекушояд? / Hangi yöntem gönülleri daha çok açar?", "options": ["Муҳаббат / Sevgi", "Таҳдид / Tehdit", "Зӯрӣ / Zorlama", "Ҷидол / Münakaşa"], "answer": 0}, {"type": "mcq", "q": "Ҳангоми ихтилоф чӣ лозим аст? / İhtilaf durumunda ne gereklidir?", "options": ["Ҳикмат / Hikmet", "Ғазаб / Öfke", "Таассуб / Taassup", "Қаҳр / Hiddet"], "answer": 0}, {"type": "mcq", "q": "Кадом чиз иршодро заиф мекунад? / İrşadı zayıflatan şey nedir?", "options": ["Риё / Riya", "Ихлос / İhlâs", "Илм / İlim", "Адаб / Edep"], "answer": 0}, {"type": "mcq", "q": "Такаббур ба иршод чӣ таъсир мерасонад? / Kibir irşadı nasıl etkiler?", "options": ["Қавӣ мекунад / Güçlendirir", "Заиф мекунад / Zayıflatır", "Баракат медиҳад / Bereketlendirir", "Таъсир надорад / Etkilemez"], "answer": 1}, {"type": "mcq", "q": "Нодонӣ дар даъват чӣ мушкил меорад? / Cehalet davette hangi soruna yol açar?", "options": ["Хатоҳо / Hatalar", "Комёбӣ / Başarı", "Ихлос / İhlâs", "Сабр / Sabır"], "answer": 0}, {"type": "mcq", "q": "Ҳадафи ниҳоии иршод чист? / İrşadın nihai amacı nedir?", "options": ["Ризои Худо ва ҳидояти инсонҳо / Allah rızası ve insanların hidayeti", "Шӯҳрат / Şöhret", "Қудрат / Güç", "Мол / Mal"], "answer": 0}, {"type": "mcq", "q": "Китоб бештар ба чӣ даъват мекунад? / Kitap en çok neye çağırır?", "options": ["Хидмат ва масъулият / Hizmet ve sorumluluk", "Сиёсат / Siyaset", "Тиҷорат / Ticaret", "Ҷудоӣ / Ayrılık"], "answer": 0}, {"type": "mcq", "q": "Муваффақияти иршод бештар ба чӣ вобаста аст? / İrşadın başarısı en çok neye bağlıdır?", "options": ["Ихлос, ҳикмат ва намунаи шахсӣ / İhlâs, hikmet ve şahsî örneklik", "Бойгарӣ / Zenginlik", "Қудрат / Güç", "Шумораи пайравон / Takipçi sayısı"], "answer": 0}]};
+
+/* ============================================================
+   I18N — English / Tajik / Russian
+============================================================ */
+const I18N = {
+  en:{ _name:"English",
+    loginSub:"Inspection & Evaluation System", email:"Email", password:"Password",
+    signIn:"Sign In", logout:"Log out", loginErr:"Login failed. Check your email and password.",
+    dashboard:"Dashboard", members:"Members", books:"Books & Comprehension", prayers:"Prayers",
+    zikr:"Zikr / Awrad", duties:"Duties & Attendance", attendance:"Bulk Attendance", targets:"Daily Targets",
+    reports:"Reports", myProfile:"My Profile",
+    welcome:"Welcome", totalMembers:"Members", avgComprehension:"Comprehension",
+    prayerRate:"Prayers", dutyCompletion:"Duties", zikrAchievement:"Zikr",
+    attendanceRate:"Attendance", readingRate:"Reading", overallScore:"Overall Score",
+    overallRanking:"Overall Ranking & Evaluation", recentActivity:"Recent Activity", noData:"No data yet.",
+    name:"Name", nickname:"Nickname", role:"Role", group:"Group", status:"Status", actions:"Actions",
+    admin:"Admin", supervisor:"Supervisor", member:"Member", active:"Active", inactive:"Inactive",
+    addUser:"Add User", edit:"Edit", delete:"Delete", save:"Save", cancel:"Cancel",
+    search:"Search…", book:"Book", author:"Author", progress:"Progress",
+    score:"Score", maxScore:"Max", date:"Date", notes:"Notes", addBook:"Assign Book",
+    addScore:"Record Test Score", comprehension:"Comprehension", assigned:"Assigned", reading:"Reading",
+    completed:"Completed", logPrayers:"Log Prayers", fajr:"Fajr", dhuhr:"Dhuhr", asr:"Asr",
+    maghrib:"Maghrib", isha:"Isha", tahajjud:"Tahajjud", prayed:"Performed", target:"Target", count:"Count",
+    zikrName:"Zikr Name", addZikr:"Add Zikr Entry", duty:"Duty", dueDate:"Due Date", pending:"Pending",
+    done:"Done", addDuty:"Assign Duty", markDone:"Mark Done", present:"Present", absent:"Absent",
+    markAttendance:"Mark Attendance", title:"Title", confirmDelete:"Delete this item?",
+    saved:"Saved.", deleted:"Deleted.", selectMember:"Select member", required:"Required field.",
+    today:"Today", last7:"Last 7 days", last30:"Last 30 days", thisMonth:"This month", allTime:"All time",
+    custom:"Custom", period:"Period", from:"From", to:"To", apply:"Apply",
+    evaluation:"Evaluation", excellent:"Excellent", good:"Good", fair:"Fair", weak:"Weak",
+    setupNeeded:"DEMO MODE — running locally with sample data. Paste your Firebase keys in the file (firebaseConfig) to go online.",
+    tempPassword:"Temporary Password", noAccess:"You do not have access to this section.",
+    myBooks:"My Books & Tests", myPrayers:"My Prayers", myZikr:"My Zikr", myDuties:"My Duties",
+    rank:"Rank", exportCsv:"Export CSV", trends:"30-Day Trends", achievement:"Today's Achievement",
+    readingTarget:"Reading Target (pages/day)", zikrTarget:"Zikr Target (per day)",
+    readingLog:"Reading Log", addReading:"Log Reading", pages:"Pages", editTargets:"Edit Targets",
+    allPresent:"All Present", allAbsent:"All Absent", saveAll:"Save All", vsTarget:"vs target",
+    noChart:"Not enough data for the chart yet.", lockedDemo:"User creation needs Firebase (online mode).",
+    confirm:"Confirm", overview:"Overview", member30:"per member",
+    tests:"Comprehension Tests", myTests:"Take a Test", createTest:"Create Test", editTest:"Edit Test",
+    testTitle:"Test Title", question:"Question", questionType:"Type", mcq:"Multiple choice", trueFalse:"True / False",
+    optionLabel:"Option", correctAnswer:"Correct answer", addQuestion:"Add Question", saveTest:"Save Test",
+    takeTest:"Retake", submitTest:"Submit Test", yourScore:"Your Score", result:"Result", results:"Results",
+    alreadyTaken:"Completed", noTests:"No tests available.", trueLabel:"True", falseLabel:"False",
+    questionsN:"Questions", assignGroup:"Assign to group (blank = all)", startTest:"Start",
+    addTargetType:"Add Target Type", targetType:"Target Types", unit:"Unit", defaultValue:"Default", value:"Target"
+  },
+  tj:{ _name:"Тоҷикӣ",
+    loginSub:"Системаи назорат ва баҳодиҳӣ", email:"Почтаи электронӣ", password:"Парол",
+    signIn:"Воридшавӣ", logout:"Баромадан", loginErr:"Вуруд нашуд. Почта ва паролро санҷед.",
+    dashboard:"Лавҳаи асосӣ", members:"Аъзоён", books:"Китобҳо ва фаҳмиш", prayers:"Намозҳо",
+    zikr:"Зикр / Аврод", duties:"Вазифаҳо ва ҳузур", attendance:"Ҳузури гурӯҳӣ", targets:"Ҳадафҳои рӯзона",
+    reports:"Ҳисоботҳо", myProfile:"Профили ман",
+    welcome:"Хуш омадед", totalMembers:"Аъзоён", avgComprehension:"Фаҳмиш",
+    prayerRate:"Намозҳо", dutyCompletion:"Вазифаҳо", zikrAchievement:"Зикр",
+    attendanceRate:"Ҳузур", readingRate:"Хониш", overallScore:"Холи умумӣ",
+    overallRanking:"Рейтинг ва баҳодиҳии умумӣ", recentActivity:"Фаъолияти охирин", noData:"Ҳоло маълумот нест.",
+    name:"Ном", nickname:"Лақаб", role:"Нақш", group:"Гурӯҳ", status:"Ҳолат", actions:"Амалҳо",
+    admin:"Маъмур", supervisor:"Нозир", member:"Аъзо", active:"Фаъол", inactive:"Ғайрифаъол",
+    addUser:"Илова кардани корбар", edit:"Таҳрир", delete:"Нест кардан", save:"Захира", cancel:"Бекор",
+    search:"Ҷустуҷӯ…", book:"Китоб", author:"Муаллиф", progress:"Пешрафт",
+    score:"Хол", maxScore:"Ҳадди аксар", date:"Сана", notes:"Эзоҳ", addBook:"Таъини китоб",
+    addScore:"Сабти холи санҷиш", comprehension:"Фаҳмиш", assigned:"Таъиншуда", reading:"Дар ҳоли хондан",
+    completed:"Анҷомёфта", logPrayers:"Сабти намозҳо", fajr:"Бомдод", dhuhr:"Пешин", asr:"Аср",
+    maghrib:"Шом", isha:"Хуфтан", tahajjud:"Таҳаҷҷуд", prayed:"Адошуда", target:"Ҳадаф", count:"Шумора",
+    zikrName:"Номи зикр", addZikr:"Илова кардани зикр", duty:"Вазифа", dueDate:"Мӯҳлат", pending:"Дар интизор",
+    done:"Иҷрошуда", addDuty:"Таъини вазифа", markDone:"Иҷрошуда қайд кунед", present:"Ҳозир", absent:"Ғоиб",
+    markAttendance:"Қайди ҳузур", title:"Сарлавҳа", confirmDelete:"Ин ҷузъ нест карда шавад?",
+    saved:"Захира шуд.", deleted:"Нест карда шуд.", selectMember:"Аъзоро интихоб кунед", required:"Майдони ҳатмӣ.",
+    today:"Имрӯз", last7:"7 рӯзи охир", last30:"30 рӯзи охир", thisMonth:"Ин моҳ", allTime:"Ҳамаи вақт",
+    custom:"Дилхоҳ", period:"Давра", from:"Аз", to:"То", apply:"Татбиқ",
+    evaluation:"Баҳодиҳӣ", excellent:"Аъло", good:"Хуб", fair:"Қаноатбахш", weak:"Заиф",
+    setupNeeded:"РЕЖИМИ НАМОИШӢ — бо маълумоти намунавӣ кор мекунад. Калидҳои Firebase-ро ворид кунед.",
+    tempPassword:"Пароли муваққатӣ", noAccess:"Шумо ба ин бахш дастрасӣ надоред.",
+    myBooks:"Китобҳо ва санҷишҳои ман", myPrayers:"Намозҳои ман", myZikr:"Зикри ман", myDuties:"Вазифаҳои ман",
+    rank:"Ҷой", exportCsv:"Содирот CSV", trends:"Тамоюлҳои 30-рӯза", achievement:"Дастоварди имрӯз",
+    readingTarget:"Ҳадафи хониш (саҳ./рӯз)", zikrTarget:"Ҳадафи зикр (дар рӯз)",
+    readingLog:"Сабти хониш", addReading:"Сабти хониш", pages:"Саҳифаҳо", editTargets:"Таҳрири ҳадафҳо",
+    allPresent:"Ҳама ҳозир", allAbsent:"Ҳама ғоиб", saveAll:"Ҳамаро захира кунед", vsTarget:"нисбат ба ҳадаф",
+    noChart:"Барои график маълумот кофӣ нест.", lockedDemo:"Сохтани корбар Firebase лозим аст.",
+    confirm:"Тасдиқ", overview:"Шарҳи умумӣ", member30:"барои ҳар аъзо",
+    tests:"Санҷишҳои фаҳмиш", myTests:"Супоридани санҷиш", createTest:"Сохтани санҷиш", editTest:"Таҳрири санҷиш",
+    testTitle:"Номи санҷиш", question:"Савол", questionType:"Навъ", mcq:"Бисёрвариантӣ", trueFalse:"Дуруст / Нодуруст",
+    optionLabel:"Вариант", correctAnswer:"Ҷавоби дуруст", addQuestion:"Илова кардани савол", saveTest:"Захираи санҷиш",
+    takeTest:"Аз нав супоридан", submitTest:"Фиристодани санҷиш", yourScore:"Холи шумо", result:"Натиҷа", results:"Натиҷаҳо",
+    alreadyTaken:"Супорида шуд", noTests:"Санҷиш мавҷуд нест.", trueLabel:"Дуруст", falseLabel:"Нодуруст",
+    questionsN:"Саволҳо", assignGroup:"Таъин ба гурӯҳ (холӣ = ҳама)", startTest:"Оғоз",
+    addTargetType:"Илова кардани навъи ҳадаф", targetType:"Навъҳои ҳадаф", unit:"Воҳид", defaultValue:"Пешфарз", value:"Ҳадаф"
+  },
+  ru:{ _name:"Русский",
+    loginSub:"Система контроля и оценки", email:"Эл. почта", password:"Пароль",
+    signIn:"Войти", logout:"Выйти", loginErr:"Ошибка входа. Проверьте почту и пароль.",
+    dashboard:"Панель", members:"Участники", books:"Книги и понимание", prayers:"Молитвы",
+    zikr:"Зикр / Аврод", duties:"Обязанности и посещаемость", attendance:"Массовая посещаемость", targets:"Ежедневные цели",
+    reports:"Отчёты", myProfile:"Мой профиль",
+    welcome:"Добро пожаловать", totalMembers:"Участники", avgComprehension:"Понимание",
+    prayerRate:"Молитвы", dutyCompletion:"Задачи", zikrAchievement:"Зикр",
+    attendanceRate:"Посещаемость", readingRate:"Чтение", overallScore:"Общий балл",
+    overallRanking:"Общий рейтинг и оценка", recentActivity:"Недавняя активность", noData:"Пока нет данных.",
+    name:"Имя", nickname:"Прозвище", role:"Роль", group:"Группа", status:"Статус", actions:"Действия",
+    admin:"Администратор", supervisor:"Наставник", member:"Участник", active:"Активен", inactive:"Неактивен",
+    addUser:"Добавить пользователя", edit:"Изменить", delete:"Удалить", save:"Сохранить", cancel:"Отмена",
+    search:"Поиск…", book:"Книга", author:"Автор", progress:"Прогресс",
+    score:"Балл", maxScore:"Макс", date:"Дата", notes:"Заметки", addBook:"Назначить книгу",
+    addScore:"Записать результат теста", comprehension:"Понимание", assigned:"Назначено", reading:"Читает",
+    completed:"Завершено", logPrayers:"Отметить молитвы", fajr:"Фаджр", dhuhr:"Зухр", asr:"Аср",
+    maghrib:"Магриб", isha:"Иша", tahajjud:"Тахаджуд", prayed:"Совершено", target:"Цель", count:"Кол-во",
+    zikrName:"Название зикра", addZikr:"Добавить зикр", duty:"Задача", dueDate:"Срок", pending:"В ожидании",
+    done:"Выполнено", addDuty:"Назначить задачу", markDone:"Отметить выполненной", present:"Присутствует", absent:"Отсутствует",
+    markAttendance:"Отметить посещаемость", title:"Заголовок", confirmDelete:"Удалить эту запись?",
+    saved:"Сохранено.", deleted:"Удалено.", selectMember:"Выберите участника", required:"Обязательное поле.",
+    today:"Сегодня", last7:"Последние 7 дней", last30:"Последние 30 дней", thisMonth:"Этот месяц", allTime:"За всё время",
+    custom:"Свой период", period:"Период", from:"С", to:"По", apply:"Применить",
+    evaluation:"Оценка", excellent:"Отлично", good:"Хорошо", fair:"Удовл.", weak:"Слабо",
+    setupNeeded:"ДЕМО-РЕЖИМ — работает локально с примерами. Вставьте ключи Firebase в файл.",
+    tempPassword:"Временный пароль", noAccess:"У вас нет доступа к этому разделу.",
+    myBooks:"Мои книги и тесты", myPrayers:"Мои молитвы", myZikr:"Мой зикр", myDuties:"Мои задачи",
+    rank:"Место", exportCsv:"Экспорт CSV", trends:"Тренды за 30 дней", achievement:"Достижение сегодня",
+    readingTarget:"Цель чтения (стр./день)", zikrTarget:"Цель зикра (в день)",
+    readingLog:"Журнал чтения", addReading:"Записать чтение", pages:"Страницы", editTargets:"Изменить цели",
+    allPresent:"Все присутствуют", allAbsent:"Все отсутствуют", saveAll:"Сохранить всё", vsTarget:"к цели",
+    noChart:"Недостаточно данных для графика.", lockedDemo:"Создание пользователя требует Firebase.",
+    confirm:"Подтвердить", overview:"Обзор", member30:"на участника",
+    tests:"Тесты понимания", myTests:"Пройти тест", createTest:"Создать тест", editTest:"Редактировать тест",
+    testTitle:"Название теста", question:"Вопрос", questionType:"Тип", mcq:"Выбор ответа", trueFalse:"Верно / Неверно",
+    optionLabel:"Вариант", correctAnswer:"Правильный ответ", addQuestion:"Добавить вопрос", saveTest:"Сохранить тест",
+    takeTest:"Пересдать", submitTest:"Отправить тест", yourScore:"Ваш балл", result:"Результат", results:"Результаты",
+    alreadyTaken:"Пройден", noTests:"Нет доступных тестов.", trueLabel:"Верно", falseLabel:"Неверно",
+    questionsN:"Вопросы", assignGroup:"Назначить группе (пусто = все)", startTest:"Начать",
+    addTargetType:"Добавить тип цели", targetType:"Типы целей", unit:"Единица", defaultValue:"По умолчанию", value:"Цель"
+  }
+};
+let LANG = localStorage.getItem("lang") || "en";
+const t = k => (I18N[LANG] && I18N[LANG][k]) || I18N.en[k] || k;
+
+function applyStaticI18n(){ document.querySelectorAll("[data-i18n]").forEach(el=>{el.textContent=t(el.dataset.i18n);}); }
+function setLang(l){ LANG=l; localStorage.setItem("lang",l); applyStaticI18n(); renderLangBars();
+  if(document.getElementById("app").style.display!=="none" && STATE.profile){ buildNav(); openView(STATE.view||"dashboard"); } }
+function renderLangBars(){
+  ["loginLangs","appLangs"].forEach(id=>{ const bar=document.getElementById(id); if(!bar)return; bar.innerHTML="";
+    Object.keys(I18N).forEach(l=>{ const b=document.createElement("button"); b.textContent=I18N[l]._name;
+      if(l===LANG)b.classList.add("active"); b.onclick=()=>setLang(l); bar.appendChild(b); }); });
+}
+
+/* ============================================================
+   STATE + DATA LAYER
+============================================================ */
+const STATE = { user:null, profile:null, view:"dashboard", members:[], cache:{} };
+let DB=null, authApi=null;
+
+function demoSeed(){
+  const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10);};
+  const mids=["u_m1","u_m2","u_m3","u_m4"];
+  const prayers=[]; for(let i=0;i<28;i++){mids.forEach((u,idx)=>{const base=[0.95,0.7,0.85,0.45][idx];
+    const r=p=>Math.random()<(p==="tahajjud"?base*0.4:base);
+    prayers.push({id:`p_${u}_${i}`,uid:u,date:d(i),fajr:r(),dhuhr:r(),asr:r(),maghrib:r(),isha:r(),tahajjud:r("tahajjud")});});}
+  const att=[]; for(let i=0;i<20;i++){mids.forEach((u,idx)=>{const base=[0.95,0.8,0.9,0.5][idx];
+    att.push({id:`a_${u}_${i}`,uid:u,date:d(i),present:Math.random()<base});});}
+  const reading=[]; for(let i=0;i<24;i++){mids.forEach((u,idx)=>{const base=[14,8,11,4][idx];
+    if(Math.random()<0.85)reading.push({id:`r_${u}_${i}`,uid:u,date:d(i),pages:Math.round(base*(0.6+Math.random()*0.8))});});}
+  return {
+    users:[
+      {id:"u_admin",name:"System Admin",nickname:"Admin",email:"admin@demo",role:"admin",groupId:"",active:true,tgtZikrPerDay:100,tgtReadingPerDay:10},
+      {id:"u_sup1",name:"Ustadh Karim",nickname:"Karim",email:"sup@demo",role:"supervisor",groupId:"g1",active:true,tgtZikrPerDay:100,tgtReadingPerDay:10},
+      {id:"u_m1",name:"Ahmad Yusuf",nickname:"Ahmad",email:"ahmad@demo",role:"member",groupId:"g1",active:true,tgtZikrPerDay:100,tgtReadingPerDay:15},
+      {id:"u_m2",name:"Bilol Rahim",nickname:"Bilol",email:"bilol@demo",role:"member",groupId:"g1",active:true,tgtZikrPerDay:100,tgtReadingPerDay:10},
+      {id:"u_m3",name:"Davron Aliyev",nickname:"Davron",email:"davron@demo",role:"member",groupId:"g2",active:true,tgtZikrPerDay:150,tgtReadingPerDay:12},
+      {id:"u_m4",name:"Sami Olimov",nickname:"Sami",email:"sami@demo",role:"member",groupId:"g2",active:false,tgtZikrPerDay:100,tgtReadingPerDay:8}
+    ],
+    books:[
+      {id:"b1",uid:"u_m1",title:"Riyad as-Salihin",author:"Imam Nawawi",status:"reading",progress:60},
+      {id:"b2",uid:"u_m1",title:"Fortress of the Muslim",author:"Al-Qahtani",status:"completed",progress:100},
+      {id:"b3",uid:"u_m2",title:"Riyad as-Salihin",author:"Imam Nawawi",status:"reading",progress:35},
+      {id:"b4",uid:"u_m3",title:"Forty Hadith",author:"Imam Nawawi",status:"completed",progress:100}
+    ],
+    comprehension:[
+      {id:"c1",uid:"u_m1",book:"Fortress of the Muslim",score:88,maxScore:100,date:d(20),notes:""},
+      {id:"c2",uid:"u_m1",book:"Riyad as-Salihin",score:74,maxScore:100,date:d(8),notes:""},
+      {id:"c3",uid:"u_m2",book:"Riyad as-Salihin",score:52,maxScore:100,date:d(6),notes:"Needs review"},
+      {id:"c4",uid:"u_m3",book:"Forty Hadith",score:91,maxScore:100,date:d(10),notes:""},
+      {id:"c5",uid:"u_m4",book:"Forty Hadith",score:40,maxScore:100,date:d(15),notes:""}
+    ],
+    prayers, attendance:att, reading,
+    zikr:[
+      {id:"z1",uid:"u_m1",name:"Morning Awrad",target:100,count:100,date:d(0)},
+      {id:"z2",uid:"u_m1",name:"Istighfar",target:100,count:80,date:d(1)},
+      {id:"z3",uid:"u_m2",name:"Morning Awrad",target:100,count:50,date:d(0)},
+      {id:"z4",uid:"u_m3",name:"Salawat",target:300,count:300,date:d(0)},
+      {id:"z5",uid:"u_m4",name:"Morning Awrad",target:100,count:20,date:d(2)}
+    ],
+    duties:[
+      {id:"d1",uid:"u_m1",title:"Lead Maghrib prayer",dueDate:d(-1),status:"done"},
+      {id:"d2",uid:"u_m1",title:"Prepare lesson summary",dueDate:d(-3),status:"pending"},
+      {id:"d3",uid:"u_m2",title:"Clean study hall",dueDate:d(0),status:"pending"},
+      {id:"d4",uid:"u_m3",title:"Mentor new member",dueDate:d(-2),status:"done"}
+    ],
+    tests:[Object.assign({id:"t1",createdAt:d(3)},STARTER_TEST)]
+  };
+}
+function makeDemoDB(){
+  let data=JSON.parse(localStorage.getItem("demoData4")||"null")||demoSeed();
+  const save=()=>localStorage.setItem("demoData4",JSON.stringify(data));
+  const uid=()=>"x"+Math.random().toString(36).slice(2,9);
+  return {
+    async list(c){return JSON.parse(JSON.stringify(data[c]||[]));},
+    async add(c,o){o.id=o.id||uid();data[c]=data[c]||[];data[c].push(o);save();return o.id;},
+    async set(c,id,o){const i=(data[c]||[]).findIndex(x=>x.id===id);
+      if(i>=0)data[c][i]={...data[c][i],...o,id};else{data[c]=data[c]||[];data[c].push({...o,id});}save();},
+    async del(c,id){data[c]=(data[c]||[]).filter(x=>x.id!==id);save();}
+  };
+}
+function makeDemoAuth(){
+  let cb=null;
+  return {
+    onChange(fn){cb=fn;setTimeout(()=>cb(JSON.parse(localStorage.getItem("demoUser")||"null")),50);},
+    async signIn(email){const u=(await DB.list("users")).find(x=>x.email===email)||(await DB.list("users"))[0];
+      const su={uid:u.id,email:u.email};localStorage.setItem("demoUser",JSON.stringify(su));cb&&cb(su);},
+    async signOut(){localStorage.removeItem("demoUser");cb&&cb(null);},
+    async createUser(){throw new Error("DEMO_LOCK");}
+  };
+}
+async function initFirebase(){
+  const [{initializeApp},fs,fa]=await Promise.all([
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"),
+    import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")]);
+  const app=initializeApp(firebaseConfig), db=fs.getFirestore(app), auth=fa.getAuth(app);
+  DB={ async list(c){const s=await fs.getDocs(fs.collection(db,c));return s.docs.map(d=>({id:d.id,...d.data()}));},
+    async add(c,o){const r=await fs.addDoc(fs.collection(db,c),o);return r.id;},
+    async set(c,id,o){await fs.setDoc(fs.doc(db,c,id),o,{merge:true});},
+    async del(c,id){await fs.deleteDoc(fs.doc(db,c,id));} };
+  authApi={ onChange(fn){fa.onAuthStateChanged(auth,u=>fn(u?{uid:u.uid,email:u.email}:null));},
+    async signIn(e,p){await fa.signInWithEmailAndPassword(auth,e,p);},
+    async signOut(){await fa.signOut(auth);},
+    async createUser(e,p){const sec=initializeApp(firebaseConfig,"secondary"+Date.now());const sa=fa.getAuth(sec);
+      const cred=await fa.createUserWithEmailAndPassword(sa,e,p);await fa.signOut(sa);return cred.user.uid;} };
+}
+
+/* ============================================================ BOOT */
+renderLangBars(); applyStaticI18n();
+(async function boot(){
+  if(DEMO){DB=makeDemoDB();authApi=makeDemoAuth();}
+  else{try{await initFirebase();}catch(e){console.error(e);alert("Firebase init failed: "+e.message);return;}}
+  authApi.onChange(onAuth);
+})();
+async function onAuth(user){
+  STATE.user=user; if(!user){showLogin();return;}
+  let users;
+  try{ users=await DB.list("users"); }
+  catch(e){ const code=(e&&(e.code||e.message))||"unknown";
+    showLoginRaw("Login was accepted, but the app could not read the database ("+code+"). "+
+      "In the Firebase console: (1) create the Cloud Firestore database, and (2) PUBLISH the rules from firestore.rules. Then reload and sign in again.");
+    return; }
+  let prof=users.find(u=>u.id===user.uid||u.email===user.email);
+  if(!prof){
+    if(users.length===0){
+      prof={id:user.uid,name:user.email,nickname:user.email.split("@")[0],email:user.email,role:"admin",groupId:"",active:true,tgtZikrPerDay:100,tgtReadingPerDay:10};
+      try{ await DB.set("users",user.uid,prof); }
+      catch(e){ const code=(e&&(e.code||e.message))||"unknown";
+        showLoginRaw("Signed in, but could not create your admin profile ("+code+"). Publish the Firestore rules from firestore.rules, then reload."); return; }
+    } else { await authApi.signOut();
+      showLoginRaw("Signed in, but no profile exists for "+user.email+". Ask an admin to add this exact email under Members (or clear the users collection to bootstrap the first admin)."); return; }
+  }
+  STATE.profile=prof; STATE.members=users; showApp();
+}
+function showLogin(err){document.getElementById("login").style.display="flex";document.getElementById("app").style.display="none";
+  if(err){const m=document.getElementById("li_msg");m.className="msg err";m.textContent=t(err);}}
+function showLoginRaw(text){document.getElementById("login").style.display="flex";document.getElementById("app").style.display="none";
+  const m=document.getElementById("li_msg");m.className="msg err";m.style.whiteSpace="normal";m.textContent=text;}
+async function showApp(){
+  document.getElementById("login").style.display="none";document.getElementById("app").style.display="block";
+  const b=document.getElementById("setupBanner");
+  if(DEMO){b.classList.remove("hidden");b.textContent=t("setupNeeded");}else b.classList.add("hidden");
+  document.getElementById("ub_name").textContent=STATE.profile.nickname||STATE.profile.name;
+  const rp=document.getElementById("ub_role");rp.textContent=t(STATE.profile.role);
+  buildNav(); openView(STATE.profile.role==="member"?"myProfile":"dashboard");
+}
+document.getElementById("li_btn").onclick=doLogin;
+document.getElementById("li_pass").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
+async function doLogin(){const email=document.getElementById("li_email").value.trim();const pass=document.getElementById("li_pass").value;
+  const m=document.getElementById("li_msg");m.className="msg";
+  m.textContent="…";m.className="msg";
+  try{await authApi.signIn(email,pass);}
+  catch(e){const code=(e&&(e.code||e.message))||"";m.className="msg err";
+    m.textContent=t("loginErr")+(code?" ["+code+"]":"");}}
+document.getElementById("logoutBtn").onclick=()=>authApi.signOut();
+
+/* ============================================================ NAV */
+const NAV={
+  admin:[["dashboard","📊"],["members","👥"],["books","📖"],["prayers","🕌"],["zikr","📿"],["duties","✅"],["attendance","🗓"],["targets","🎯"],["tests","📝"],["reports","🏆"]],
+  supervisor:[["dashboard","📊"],["members","👥"],["books","📖"],["prayers","🕌"],["zikr","📿"],["duties","✅"],["attendance","🗓"],["targets","🎯"],["tests","📝"],["reports","🏆"]],
+  member:[["myProfile","🧑"],["myBooks","📖"],["myPrayers","🕌"],["myZikr","📿"],["myDuties","✅"],["myTests","📝"]]
+};
+function buildNav(){const nav=document.getElementById("nav");nav.innerHTML="";
+  (NAV[STATE.profile.role]||[]).forEach(([key,ico])=>{const b=document.createElement("button");b.dataset.view=key;
+    b.innerHTML=`<span class="ico">${ico}</span><span>${t(key)}</span>`;b.onclick=()=>openView(key);nav.appendChild(b);});}
+function openView(key){
+  destroyCharts();
+  STATE.view=key;
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===key));
+  document.getElementById("viewControls").innerHTML="";
+  document.getElementById("viewTitle").textContent=t(key);
+  const map={tests:viewTests,myTests:viewMyTests,dashboard:viewDashboard,members:viewMembers,books:viewBooks,prayers:viewPrayers,zikr:viewZikr,
+    duties:viewDuties,attendance:viewBulkAttendance,targets:viewTargets,reports:viewReports,myProfile:viewMyProfile,
+    myBooks:()=>viewBooks(true),myPrayers:()=>viewPrayers(true),myZikr:()=>viewZikr(true),myDuties:()=>viewDuties(true)};
+  (map[key]||viewDashboard)();
+}
+
+/* ============================================================ HELPERS */
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;};
+function esc(s){return (""+(s==null?"":s)).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");}
+const setView=node=>{const v=document.getElementById("view");v.innerHTML="";v.append(node);};
+const todayStr=()=>new Date().toISOString().slice(0,10);
+const fmtPct=v=>v==null?"—":Math.round(v)+"%";
+function lastDays(n){const a=[];const t0=new Date();for(let i=n-1;i>=0;i--){const x=new Date(t0);x.setDate(x.getDate()-i);a.push(x.toISOString().slice(0,10));}return a;}
+function inRange(dstr,r){if(!r)return true;if(!dstr)return false;if(r.from&&dstr<r.from)return false;if(r.to&&dstr>r.to)return false;return true;}
+function visibleMembers(){const p=STATE.profile;
+  if(p.role==="admin")return STATE.members.filter(m=>m.role==="member");
+  if(p.role==="supervisor")return STATE.members.filter(m=>m.role==="member"&&m.groupId===p.groupId);
+  return STATE.members.filter(m=>m.id===p.id);}
+function memberById(uid){return STATE.members.find(x=>x.id===uid);}
+function memberName(uid){const m=memberById(uid);return m?(m.nickname||m.name):uid;}
+function scorePill(pct){let cls="bad",lab="weak";if(pct>=85){cls="good";lab="excellent";}
+  else if(pct>=70){cls="info";lab="good";}else if(pct>=50){cls="warn";lab="fair";}
+  return `<span class="pill ${cls}">${Math.round(pct)}% · ${t(lab)}</span>`;}
+async function loadAll(){const [books,comp,prayers,zikr,duties,att,reading]=await Promise.all([
+    DB.list("books"),DB.list("comprehension"),DB.list("prayers"),DB.list("zikr"),
+    DB.list("duties"),DB.list("attendance"),DB.list("reading")]);
+  STATE.cache={books,comp,prayers,zikr,duties,att,reading};return STATE.cache;}
+
+/* metrics (optional date range) */
+function compAvg(uid,r){const x=STATE.cache.comp.filter(c=>c.uid===uid&&inRange(c.date,r));return x.length?x.reduce((s,c)=>s+(c.score/c.maxScore*100),0)/x.length:null;}
+function prayerRate(uid,r){const x=STATE.cache.prayers.filter(p=>p.uid===uid&&inRange(p.date,r));if(!x.length)return null;
+  let d=0,tot=0;x.forEach(p=>PRAYERS.forEach(k=>{tot++;if(p[k])d++;}));return tot?d/tot*100:null;}
+function zikrRate(uid,r){const x=STATE.cache.zikr.filter(z=>z.uid===uid&&inRange(z.date,r));return x.length?x.reduce((s,z)=>s+Math.min(100,z.count/z.target*100),0)/x.length:null;}
+function dutyRate(uid,r){const x=STATE.cache.duties.filter(d=>d.uid===uid&&inRange(d.dueDate,r));return x.length?x.filter(d=>d.status==="done").length/x.length*100:null;}
+function attRate(uid,r){const x=STATE.cache.att.filter(a=>a.uid===uid&&inRange(a.date,r));return x.length?x.filter(a=>a.present).length/x.length*100:null;}
+function readingRate(uid,r){const m=memberById(uid);const tgt=(m&&m.tgtReadingPerDay)||10;
+  const x=STATE.cache.reading.filter(rr=>rr.uid===uid&&inRange(rr.date,r));return x.length?x.reduce((s,rr)=>s+Math.min(100,rr.pages/tgt*100),0)/x.length:null;}
+function overall(uid,r){const parts=[compAvg(uid,r),prayerRate(uid,r),zikrRate(uid,r),dutyRate(uid,r),attRate(uid,r),readingRate(uid,r)].filter(v=>v!=null);
+  return parts.length?parts.reduce((a,b)=>a+b,0)/parts.length:null;}
+
+/* charts */
+const CHARTS={};
+function destroyCharts(){Object.keys(CHARTS).forEach(k=>{try{CHARTS[k].destroy();}catch(e){}delete CHARTS[k];});}
+function drawLine(id,labels,datasets){
+  if(!window.Chart)return;const ctx=document.getElementById(id);if(!ctx)return;
+  if(CHARTS[id])CHARTS[id].destroy();
+  CHARTS[id]=new Chart(ctx,{type:"line",
+    data:{labels,datasets:datasets.map(d=>({...d,tension:.3,fill:false,spanGaps:true,pointRadius:2,borderWidth:2}))},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+      plugins:{legend:{labels:{color:"#9fb0cc",boxWidth:14}}},
+      scales:{x:{ticks:{color:"#9fb0cc",maxTicksLimit:8},grid:{color:"#22304d"}},
+              y:{min:0,max:100,ticks:{color:"#9fb0cc",callback:v=>v+"%"},grid:{color:"#22304d"}}}}});
+}
+function dayPrayer(uids,date){const x=STATE.cache.prayers.filter(p=>uids.includes(p.uid)&&p.date===date);if(!x.length)return null;
+  let d=0,tot=0;x.forEach(p=>PRAYERS.forEach(k=>{tot++;if(p[k])d++;}));return d/tot*100;}
+function dayZikr(uids,date){const x=STATE.cache.zikr.filter(z=>uids.includes(z.uid)&&z.date===date);if(!x.length)return null;
+  return x.reduce((s,z)=>s+Math.min(100,z.count/z.target*100),0)/x.length;}
+function dayAtt(uids,date){const x=STATE.cache.att.filter(a=>uids.includes(a.uid)&&a.date===date);if(!x.length)return null;
+  return x.filter(a=>a.present).length/x.length*100;}
+function dayReading(uids,date){const x=STATE.cache.reading.filter(r=>uids.includes(r.uid)&&r.date===date);if(!x.length)return null;
+  return x.reduce((s,r)=>{const m=memberById(r.uid);const tgt=(m&&m.tgtReadingPerDay)||10;return s+Math.min(100,r.pages/tgt*100);},0)/x.length;}
+function trendCard(uids){
+  const days=lastDays(30);const lbl=days.map(d=>d.slice(5));
+  const series=[
+    {label:t("prayerRate"),color:"#3b82f6",fn:dayPrayer},
+    {label:t("zikrAchievement"),color:"#8b5cf6",fn:dayZikr},
+    {label:t("attendanceRate"),color:"#22c55e",fn:dayAtt},
+    {label:t("readingRate"),color:"#f59e0b",fn:dayReading}
+  ];
+  const datasets=series.map(s=>({label:s.label,borderColor:s.color,backgroundColor:s.color,data:days.map(d=>s.fn(uids,d))}));
+  const any=datasets.some(ds=>ds.data.some(v=>v!=null));
+  const card=el("div","card");card.append(el("h3",null,`<span>📈 ${t("trends")}</span>`));
+  if(!any){card.append(el("div","empty",t("noChart")));return card;}
+  const id="chart_"+Math.random().toString(36).slice(2,7);
+  card.append(el("div","chartwrap",`<canvas id="${id}"></canvas>`));
+  setTimeout(()=>drawLine(id,lbl,datasets),30);
+  return card;
+}
+
+/* ============================================================ DASHBOARD */
+async function viewDashboard(){
+  await loadAll();const mem=visibleMembers();
+  const avg=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:0;};
+  const wrap=el("div");
+  wrap.append(kpiRow([
+    [t("totalMembers"),mem.length,null],
+    [t("avgComprehension"),fmtPct(avg(mem.map(m=>compAvg(m.id)))),avg(mem.map(m=>compAvg(m.id)))],
+    [t("prayerRate"),fmtPct(avg(mem.map(m=>prayerRate(m.id)))),avg(mem.map(m=>prayerRate(m.id)))],
+    [t("zikrAchievement"),fmtPct(avg(mem.map(m=>zikrRate(m.id)))),avg(mem.map(m=>zikrRate(m.id)))],
+    [t("readingRate"),fmtPct(avg(mem.map(m=>readingRate(m.id)))),avg(mem.map(m=>readingRate(m.id)))],
+    [t("attendanceRate"),fmtPct(avg(mem.map(m=>attRate(m.id)))),avg(mem.map(m=>attRate(m.id)))]
+  ]));
+  wrap.append(trendCard(mem.map(m=>m.id)));
+  wrap.append(rankingTable(mem,null));
+  setView(wrap);
+}
+function kpiRow(items){const row=el("div","kpis");
+  items.forEach(([label,val,pct])=>{const k=el("div","kpi");
+    const col=pct==null?"var(--brand)":pct>=70?"var(--good)":pct>=50?"var(--warn)":"var(--bad)";
+    k.innerHTML=`<div class="label">${label}</div><div class="val">${val}</div>`+
+      (pct!=null?`<div class="bar"><i style="width:${Math.max(2,Math.min(100,pct))}%;background:${col}"></i></div>`:"");
+    row.append(k);});return row;}
+function rankingTable(mem,range){
+  const ranked=mem.map(m=>({m,score:overall(m.id,range)})).sort((a,b)=>(b.score||0)-(a.score||0));
+  const card=el("div","card");card.append(el("h3",null,`<span>🏆 ${t("overallRanking")}</span>`));
+  if(!ranked.length){card.append(el("div","empty",t("noData")));return card;}
+  const tbl=el("table");
+  tbl.innerHTML=`<thead><tr><th>${t("rank")}</th><th>${t("name")}</th><th>${t("group")}</th>
+    <th>${t("comprehension")}</th><th>${t("prayerRate")}</th><th>${t("zikrAchievement")}</th>
+    <th>${t("readingRate")}</th><th>${t("dutyCompletion")}</th><th>${t("overallScore")}</th></tr></thead>`;
+  const tb=el("tbody");const f=v=>v==null?'<span class="pill">—</span>':scorePill(v);
+  ranked.forEach((r,i)=>{const tr=el("tr");
+    tr.innerHTML=`<td><b>${i+1}</b></td><td>${r.m.nickname||r.m.name}</td><td>${r.m.groupId||"—"}</td>
+      <td>${f(compAvg(r.m.id,range))}</td><td>${f(prayerRate(r.m.id,range))}</td><td>${f(zikrRate(r.m.id,range))}</td>
+      <td>${f(readingRate(r.m.id,range))}</td><td>${f(dutyRate(r.m.id,range))}</td>
+      <td class="score">${r.score==null?"—":scorePill(r.score)}</td>`;tb.append(tr);});
+  tbl.append(tb);card.append(tbl);return card;
+}
+
+/* ============================================================ MEMBERS */
+async function viewMembers(){
+  if(STATE.profile.role==="member")return setView(el("div","empty",t("noAccess")));
+  const controls=document.getElementById("viewControls");
+  const addBtn=el("button","btn sm",t("addUser"));addBtn.onclick=()=>memberModal();
+  const search=el("input");search.placeholder=t("search");search.oninput=()=>render();
+  controls.append(search,addBtn);
+  const card=el("div","card");setView(card);
+  function render(){card.innerHTML="";
+    let list=STATE.profile.role==="admin"?STATE.members:STATE.members.filter(m=>m.groupId===STATE.profile.groupId);
+    const q=search.value.toLowerCase();if(q)list=list.filter(m=>(m.name+m.nickname+m.email).toLowerCase().includes(q));
+    const tbl=el("table");
+    tbl.innerHTML=`<thead><tr><th>${t("name")}</th><th>${t("nickname")}</th><th>${t("email")}</th><th>${t("role")}</th>
+      <th>${t("group")}</th><th>${t("status")}</th><th>${t("actions")}</th></tr></thead>`;
+    const tb=el("tbody");
+    list.forEach(m=>{const tr=el("tr");
+      tr.innerHTML=`<td>${m.name}</td><td>${m.nickname||"—"}</td><td>${m.email}</td>
+        <td><span class="pill role">${t(m.role)}</span></td><td>${m.groupId||"—"}</td>
+        <td><span class="pill ${m.active?'good':'bad'}">${m.active?t("active"):t("inactive")}</span></td>
+        <td class="row-actions"></td>`;
+      const act=tr.querySelector(".row-actions");
+      const e=el("button","btn ghost sm",t("edit"));e.onclick=()=>memberModal(m);act.append(e);
+      if(STATE.profile.role==="admin"&&m.id!==STATE.profile.id){const d=el("button","btn danger sm",t("delete"));
+        d.onclick=async()=>{if(confirm(t("confirmDelete"))){await DB.del("users",m.id);STATE.members=await DB.list("users");toast(t("deleted"));render();}};act.append(d);}
+      tb.append(tr);});
+    tbl.append(tb);card.append(tbl);if(!list.length)card.append(el("div","empty",t("noData")));}
+  render();
+}
+function memberModal(m){
+  const isNew=!m;m=m||{name:"",nickname:"",email:"",role:"member",groupId:"",active:true,tgtZikrPerDay:100,tgtReadingPerDay:10};
+  const adminRoles=STATE.profile.role==="admin";
+  openModal(isNew?t("addUser"):t("edit"),`
+    <div class="field"><label>${t("name")}</label><input id="m_name" class="inp" value="${m.name}"></div>
+    <div class="field"><label>${t("nickname")}</label><input id="m_nick" class="inp" value="${m.nickname||""}"></div>
+    <div class="field"><label>${t("email")}</label><input id="m_email" class="inp" value="${m.email}" ${isNew?"":"disabled"}></div>
+    ${adminRoles?`<div class="field"><label>${t("role")}</label><select id="m_role" class="inp">
+      <option value="member" ${m.role==="member"?"selected":""}>${t("member")}</option>
+      <option value="supervisor" ${m.role==="supervisor"?"selected":""}>${t("supervisor")}</option>
+      <option value="admin" ${m.role==="admin"?"selected":""}>${t("admin")}</option></select></div>`:""}
+    <div class="field"><label>${t("group")}</label><input id="m_group" class="inp" value="${m.groupId||""}" placeholder="g1"></div>
+    <div class="grid2">
+      <div class="field"><label>${t("zikrTarget")}</label><input id="m_tz" class="inp" type="number" value="${m.tgtZikrPerDay||100}"></div>
+      <div class="field"><label>${t("readingTarget")}</label><input id="m_tr" class="inp" type="number" value="${m.tgtReadingPerDay||10}"></div>
+    </div>
+    <div class="field"><label><input type="checkbox" id="m_active" ${m.active?"checked":""} style="width:auto"> ${t("active")}</label></div>
+    ${isNew?`<div class="field"><label>${t("tempPassword")}</label><input id="m_pass" class="inp" type="text" value="Tarbiya123!"></div>`:""}`,
+    async()=>{const obj={name:val("m_name"),nickname:val("m_nick"),email:val("m_email"),
+      role:adminRoles?val("m_role"):(m.role||"member"),groupId:val("m_group"),
+      tgtZikrPerDay:+val("m_tz")||100,tgtReadingPerDay:+val("m_tr")||10,
+      active:document.getElementById("m_active").checked};
+      if(!obj.name||!obj.email){toast(t("required"));return false;}
+      if(isNew){let uid;if(DEMO)uid="x"+Math.random().toString(36).slice(2,9);
+        else{try{uid=await authApi.createUser(obj.email,val("m_pass"));}catch(e){toast(e.message==="DEMO_LOCK"?t("lockedDemo"):e.message);return false;}}
+        await DB.set("users",uid,{...obj,id:uid});}
+      else await DB.set("users",m.id,{...m,...obj});
+      STATE.members=await DB.list("users");toast(t("saved"));openView("members");return true;});
+}
+
+/* ============================================================ BOOKS + READING */
+async function viewBooks(selfOnly){
+  await loadAll();const mem=selfOnly?[STATE.profile]:visibleMembers();const memIds=mem.map(m=>m.id);
+  const canEdit=STATE.profile.role!=="member"||selfOnly;
+  const controls=document.getElementById("viewControls");
+  if(canEdit){
+    if(!selfOnly){const a=el("button","btn sm",t("addBook"));a.onclick=()=>bookModal();controls.append(a);}
+    else{const a=el("button","btn sm",t("addBook"));a.onclick=()=>bookModal(null,true);controls.append(a);}
+    const b=el("button","btn sm",t("addScore"));if(STATE.profile.role!=="member"){b.onclick=()=>scoreModal();controls.append(b);}
+    const rd=el("button","btn sm",t("addReading"));rd.onclick=()=>readingModal(selfOnly);controls.append(rd);
+  }
+  const wrap=el("div");
+  // books
+  const c1=el("div","card");c1.append(el("h3",null,`<span>📖 ${t("books")}</span>`));
+  const books=STATE.cache.books.filter(b=>memIds.includes(b.uid));
+  if(!books.length)c1.append(el("div","empty",t("noData")));
+  else{const tb=el("table");
+    tb.innerHTML=`<thead><tr><th>${t("member")}</th><th>${t("book")}</th><th>${t("author")}</th><th>${t("progress")}</th><th>${t("status")}</th>${canEdit?`<th>${t("actions")}</th>`:""}</tr></thead>`;
+    const body=el("tbody");
+    books.forEach(b=>{const st=b.status==="completed"?"good":b.status==="reading"?"info":"warn";const tr=el("tr");
+      tr.innerHTML=`<td>${memberName(b.uid)}</td><td>${b.title}</td><td>${b.author||"—"}</td>
+        <td><div style="height:8px;border-radius:6px;background:var(--bg2);width:120px;overflow:hidden;display:inline-block;vertical-align:middle">
+        <i style="display:block;height:100%;width:${b.progress||0}%;background:var(--brand)"></i></div> ${b.progress||0}%</td>
+        <td><span class="pill ${st}">${t(b.status)}</span></td>${canEdit?`<td class="row-actions"></td>`:""}`;
+      if(canEdit){const act=tr.querySelector(".row-actions");const e=el("button","btn ghost sm",t("edit"));e.onclick=()=>bookModal(b,selfOnly);
+        const d=el("button","btn danger sm","✕");d.onclick=async()=>{if(confirm(t("confirmDelete"))){await DB.del("books",b.id);toast(t("deleted"));openView(STATE.view);}};act.append(e,d);}
+      body.append(tr);});tb.append(body);c1.append(tb);}
+  wrap.append(c1);
+  // comprehension
+  const c2=el("div","card");c2.append(el("h3",null,`<span>🧠 ${t("comprehension")}</span>`));
+  const comp=STATE.cache.comp.filter(c=>memIds.includes(c.uid)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  if(!comp.length)c2.append(el("div","empty",t("noData")));
+  else{const tb=el("table");const staff=STATE.profile.role!=="member";
+    tb.innerHTML=`<thead><tr><th>${t("member")}</th><th>${t("book")}</th><th>${t("date")}</th><th>${t("score")}</th><th>${t("evaluation")}</th><th>${t("notes")}</th>${staff?"<th></th>":""}</tr></thead>`;
+    const body=el("tbody");
+    comp.forEach(c=>{const pct=c.score/c.maxScore*100;const tr=el("tr");
+      tr.innerHTML=`<td>${memberName(c.uid)}</td><td>${c.book}</td><td>${c.date||"—"}</td><td class="score">${c.score}/${c.maxScore}</td>
+        <td>${scorePill(pct)}</td><td>${c.notes||"—"}</td>${staff?`<td class="row-actions"></td>`:""}`;
+      if(staff){const act=tr.querySelector(".row-actions");const e=el("button","btn ghost sm",t("edit"));e.onclick=()=>scoreModal(c);
+        const d=el("button","btn danger sm","✕");d.onclick=async()=>{if(confirm(t("confirmDelete"))){await DB.del("comprehension",c.id);toast(t("deleted"));openView(STATE.view);}};act.append(e,d);}
+      body.append(tr);});tb.append(body);c2.append(tb);}
+  wrap.append(c2);
+  // reading log
+  const c3=el("div","card");c3.append(el("h3",null,`<span>📚 ${t("readingLog")}</span>`));
+  const rd=STATE.cache.reading.filter(r=>memIds.includes(r.uid)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,40);
+  if(!rd.length)c3.append(el("div","empty",t("noData")));
+  else{const tb=el("table");
+    tb.innerHTML=`<thead><tr><th>${t("member")}</th><th>${t("date")}</th><th>${t("pages")}</th><th>${t("readingRate")}</th>${canEdit?"<th></th>":""}</tr></thead>`;
+    const body=el("tbody");
+    rd.forEach(r=>{const m=memberById(r.uid);const tgt=(m&&m.tgtReadingPerDay)||10;const pct=Math.min(100,r.pages/tgt*100);const tr=el("tr");
+      tr.innerHTML=`<td>${memberName(r.uid)}</td><td>${r.date}</td><td class="score">${r.pages} / ${tgt}</td><td>${scorePill(pct)}</td>${canEdit?`<td class="row-actions"></td>`:""}`;
+      if(canEdit){const act=tr.querySelector(".row-actions");const e=el("button","btn ghost sm",t("edit"));e.onclick=()=>readingModal(selfOnly,r);
+        const d=el("button","btn danger sm","✕");d.onclick=async()=>{if(confirm(t("confirmDelete"))){await DB.del("reading",r.id);toast(t("deleted"));openView(STATE.view);}};act.append(e,d);}
+      body.append(tr);});tb.append(body);c3.append(tb);}
+  wrap.append(c3);
+  setView(wrap);
+}
+function bookModal(b,selfOnly){const isNew=!b;b=b||{uid:selfOnly?STATE.profile.id:"",title:"",author:"",status:"assigned",progress:0};
+  openModal(isNew?t("addBook"):t("edit"),
+    (selfOnly?"":memberSelect("bk_uid",b.uid))+`
+    <div class="field"><label>${t("book")}</label><input id="bk_title" class="inp" value="${b.title}"></div>
+    <div class="field"><label>${t("author")}</label><input id="bk_author" class="inp" value="${b.author||""}"></div>
+    <div class="field"><label>${t("status")}</label><select id="bk_status" class="inp">
+      <option value="assigned" ${b.status==="assigned"?"selected":""}>${t("assigned")}</option>
+      <option value="reading" ${b.status==="reading"?"selected":""}>${t("reading")}</option>
+      <option value="completed" ${b.status==="completed"?"selected":""}>${t("completed")}</option></select></div>
+    <div class="field"><label>${t("progress")} (%)</label><input id="bk_prog" class="inp" type="number" min="0" max="100" value="${b.progress||0}"></div>`,
+    async()=>{const obj={uid:selfOnly?STATE.profile.id:val("bk_uid"),title:val("bk_title"),author:val("bk_author"),status:val("bk_status"),progress:+val("bk_prog")};
+      if(!obj.uid||!obj.title){toast(t("required"));return false;}
+      if(isNew)await DB.add("books",obj);else await DB.set("books",b.id,obj);toast(t("saved"));openView(STATE.view);return true;});}
+function scoreModal(c){const isNew=!c;c=c||{uid:"",book:"",score:0,maxScore:100,date:todayStr(),notes:""};
+  openModal(isNew?t("addScore"):t("edit"),
+    memberSelect("sc_uid",c.uid)+`
+    <div class="field"><label>${t("book")}</label><input id="sc_book" class="inp" value="${c.book}"></div>
+    <div class="grid2"><div class="field"><label>${t("score")}</label><input id="sc_score" class="inp" type="number" value="${c.score}"></div>
+    <div class="field"><label>${t("maxScore")}</label><input id="sc_max" class="inp" type="number" value="${c.maxScore}"></div></div>
+    <div class="field"><label>${t("date")}</label><input id="sc_date" class="inp" type="date" value="${c.date}"></div>
+    <div class="field"><label>${t("notes")}</label><textarea id="sc_notes" class="inp" rows="2">${c.notes||""}</textarea></div>`,
+    async()=>{const obj={uid:val("sc_uid"),book:val("sc_book"),score:+val("sc_score"),maxScore:+val("sc_max")||100,date:val("sc_date"),notes:val("sc_notes")};
+      if(!obj.uid||!obj.book){toast(t("required"));return false;}
+      if(isNew)await DB.add("comprehension",obj);else await DB.set("comprehension",c.id,obj);toast(t("saved"));openView(STATE.view);return true;});}
+function readingModal(selfOnly,r){const isNew=!r;r=r||{uid:selfOnly?STATE.profile.id:"",date:todayStr(),pages:0};
+  openModal(isNew?t("addReading"):t("edit"),
+    (selfOnly?"":memberSelect("rd_uid",r.uid))+`
+    <div class="field"><label>${t("date")}</label><input id="rd_date" class="inp" type="date" value="${r.date}"></div>
+    <div class="field"><label>${t("pages")}</label><input id="rd_pages" class="inp" type="number" value="${r.pages}"></div>`,
+    async()=>{const obj={uid:selfOnly?STATE.profile.id:val("rd_uid"),date:val("rd_date"),pages:+val("rd_pages")};
+      if(!obj.uid){toast(t("required"));return false;}
+      if(isNew)await DB.add("reading",obj);else await DB.set("reading",r.id,obj);toast(t("saved"));openView(STATE.view);return true;});}
+
+/* ============================================================ PRAYERS */
+async function viewPrayers(selfOnly){
+  await loadAll();const mem=selfOnly?[STATE.profile]:visibleMembers();const memIds=mem.map(m=>m.id);
+  const canEdit=STATE.profile.role!=="member"||selfOnly;
+  if(canEdit){const a=el("button","btn sm",t("logPrayers"));a.onclick=()=>prayerModal(selfOnly);document.getElementById("viewControls").append(a);}
+  const rows=STATE.cache.prayers.filter(p=>memIds.includes(p.uid)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  const card=el("div","card");card.append(el("h3",null,`<span>🕌 ${t("prayers")}</span>`));
+  if(!rows.length)card.append(el("div","empty",t("noData")));
+  else{const tb=el("table");
+    tb.innerHTML=`<thead><tr><th>${t("member")}</th><th>${t("date")}</th>${PRAYERS.map(p=>`<th>${t(p)}</th>`).join("")}<th>${t("score")}</th>${canEdit?"<th></th>":""}</tr></thead>`;
+    const body=el("tbody");
+    rows.forEach(r=>{const done=PRAYERS.filter(k=>r[k]).length;const pct=done/PRAYERS.length*100;const tr=el("tr");
+      tr.innerHTML=`<td>${memberName(r.uid)}</td><td>${r.date}</td>`+PRAYERS.map(k=>`<td>${r[k]?'<span class="pill good">✓</span>':'<span class="pill bad">✕</span>'}</td>`).join("")+
+        `<td>${scorePill(pct)}</td>${canEdit?`<td class="row-actions"></td>`:""}`;
+      if(canEdit){const act=tr.querySelector(".row-actions");const e=el("button","btn ghost sm",t("edit"));e.onclick=()=>prayerModal(selfOnly,r);
+        const d=el("button","btn danger sm","✕");d.onclick=async()=>{if(confirm(t("confirmDelete"))){await DB.del("prayers",r.id);toast(t("deleted"));openView(STATE.view);}};act.append(e,d);}
+      body.append(tr);});tb.append(body);card.append(tb);}
+  setView(card);
+}
+function prayerModal(selfOnly,r){const isNew=!r;r=r||{uid:selfOnly?STATE.profile.id:"",date:todayStr(),fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true,tahajjud:false};
+  openModal(t("logPrayers"),
+    (selfOnly?"":memberSelect("pr_uid",r.uid))+`
+    <div class="field"><label>${t("date")}</label><input id="pr_date" class="inp" type="date" value="${r.date}"></div>
+    <div class="field"><label>${t("prayed")}</label><div class="check-row">
+    ${PRAYERS.map(p=>`<label><input type="checkbox" id="pr_${p}" ${r[p]?"checked":""}> ${t(p)}</label>`).join("")}</div></div>`,
+    async()=>{const obj={uid:selfOnly?STATE.profile.id:val("pr_uid"),date:val("pr_date")};
+      if(!obj.uid){toast(t("required"));return false;}
+      PRAYERS.forEach(p=>obj[p]=document.getElementById("pr_"+p).checked);
+      if(isNew)await DB.add("prayers",obj);else await DB.set("prayers",r.id,obj);toast(t("saved"));openView(STATE.view);return true;});}
+
+/* ============================================================ ZIKR */
+async function viewZikr(selfOnly){
+  await loadAll();const mem=selfOnly?[STATE.profile]:visibleMembers();const memIds=mem.map(m=>m.id);
+  const canEdit=STATE.profile.role!=="member"||selfOnly;
+  if(canEdit){const a=el("button","btn sm",t("addZikr"));a.onclick=()=>zikrModal(selfOnly);document.getElementById("viewControls").append(a);}
+  const rows=STATE.cache.zikr.filter(z=>memIds.includes(z.uid)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  const card=el("div","card");card.append(el("h3",null,`<span>📿 ${t("zikr")}</span>`));
+  if(!rows.length)card.append(el("div","empty",t("noData")));
+  else{const tb=el("table");
+    tb.innerHTML=`<thead><tr><th>${t("member")}</th><th>${t("zikrName")}</th><th>${t("date")}</th><th>${t("count")} / ${t("target")}</th><th>${t("zikrAchievement")}</th>${canEdit?"<th></th>":""}</tr></thead>`;
+    const body=el("tbody");
+    rows.forEach(z=>{const pct=Math.min(100,z.count/z.target*100);const tr=el("tr");
+      tr.innerHTML=`<td>${memberName(z.uid)}</td><td>${z.name}</td><td>${z.date}</td><td class="score">${z.count} / ${z.target}</td><td>${scorePill(pct)}</td>${canEdit?`<td class="row-actions"></td>`:""}`;
+      if(canEdit){const act=tr.querySelector(".row-actions");const e=el("button","btn ghost sm",t("edit"));e.onclick=()=>zikrModal(selfOnly,z);
+        const d=el("button","btn danger sm","✕");d.onclick=async()=>{if(confirm(t("confirmDelete"))){await DB.del("zikr",z.id);toast(t("deleted"));openView(STATE.view);}};act.append(e,d);}
+      body.append(tr);});tb.append(body);card.append(tb);}
+  setView(card);
+}
+function zikrModal(selfOnly,z){const isNew=!z;const dt=selfOnly?(memberById(STATE.profile.id)||{}).tgtZikrPerDay:100;
+  z=z||{uid:selfOnly?STATE.profile.id:"",name:"",target:dt||100,count:0,date:todayStr()};
+  openModal(isNew?t("addZikr"):t("edit"),
+    (selfOnly?"":memberSelect("zk_uid",z.uid))+`
+    <div class="field"><label>${t("zikrName")}</label><input id="zk_name" class="inp" value="${z.name}"></div>
+    <div class="grid2"><div class="field"><label>${t("count")}</label><input id="zk_count" class="inp" type="number" value="${z.count}"></div>
+    <div class="field"><label>${t("target")}</label><input id="zk_target" class="inp" type="number" value="${z.target}"></div></div>
+    <div class="field"><label>${t("date")}</label><input id="zk_date" class="inp" type="date" value="${z.date}"></div>`,
+    async()=>{const obj={uid:selfOnly?STATE.profile.id:val("zk_uid"),name:val("zk_name"),count:+val("zk_count"),target:+val("zk_target")||1,date:val("zk_date")};
+      if(!obj.uid||!obj.name){toast(t("required"));return false;}
+      if(isNew)await DB.add("zikr",obj);else await DB.set("zikr",z.id,obj);toast(t("saved"));openView(STATE.view);return true;});}
+
+/* ============================================================ DUTIES + ATTENDANCE LIST */
+async function viewDuties(selfOnly){
+  await loadAll();const mem=selfOnly?[STATE.profile]:visibleMembers();const memIds=mem.map(m=>m.id);
+  const canEdit=STATE.profile.role!=="member";
+  if(canEdit&&!selfOnly){const a=el("button","btn sm",t("addDuty"));a.onclick=()=>dutyModal();
+    const b=el("button","btn sm",t("markAttendance"));b.onclick=()=>attModal();document.getElementById("viewControls").append(a,b);}
+  const wrap=el("div");
+  const c1=el("div","card");c1.append(el("h3",null,`<span>✅ ${t("duties")}</span>`));
+  const duties=STATE.cache.duties.filter(d=>memIds.includes(d.uid)).sort((a,b)=>(a.dueDate||"").localeCompare(b.dueDate||""));
+  if(!duties.length)c1.append(el("div","empty",t("noData")));
+  else{const tb=el("table");
+    tb.innerHTML=`<thead><tr><th>${t("member")}</th><th>${t("duty")}</th><th>${t("dueDate")}</th><th>${t("status")}</th><th></th></tr></thead>`;
+    const body=el("tbody");
+    duties.forEach(d=>{const tr=el("tr");
+      tr.innerHTML=`<td>${memberName(d.uid)}</td><td>${d.title}</td><td>${d.dueDate||"—"}</td>
+        <td><span class="pill ${d.status==="done"?"good":"warn"}">${t(d.status)}</span></td><td class="row-actions"></td>`;
+      const act=tr.querySelector(".row-actions");
+      if(d.status!=="done"&&(canEdit||selfOnly)){const mk=el("button","btn sm",t("markDone"));
+        mk.onclick=async()=>{await DB.set("duties",d.id,{...d,status:"done"});toast(t("saved"));openView(STATE.view);};act.append(mk);}
+      if(canEdit){const e=el("button","btn ghost sm",t("edit"));e.onclick=()=>dutyModal(d);
+        const x=el("button","btn danger sm","✕");x.onclick=async()=>{if(confirm(t("confirmDelete"))){await DB.del("duties",d.id);toast(t("deleted"));openView(STATE.view);}};act.append(e,x);}
+      body.append(tr);});tb.append(body);c1.append(tb);}
+  wrap.append(c1);
+  const c2=el("div","card");c2.append(el("h3",null,`<span>🗓 ${t("attendanceRate")}</span>`));
+  const att=STATE.cache.att.filter(a=>memIds.includes(a.uid)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")).slice(0,40);
+  if(!att.length)c2.append(el("div","empty",t("noData")));
+  else{const tb=el("table");
+    tb.innerHTML=`<thead><tr><th>${t("member")}</th><th>${t("date")}</th><th>${t("status")}</th>${canEdit?"<th></th>":""}</tr></thead>`;
+    const body=el("tbody");
+    att.forEach(a=>{const tr=el("tr");
+      tr.innerHTML=`<td>${memberName(a.uid)}</td><td>${a.date}</td><td><span class="pill ${a.present?"good":"bad"}">${a.present?t("present"):t("absent")}</span></td>${canEdit?'<td class="row-actions"></td>':""}`;
+      if(canEdit){const x=el("button","btn danger sm","✕");x.onclick=async()=>{if(confirm(t("confirmDelete"))){await DB.del("attendance",a.id);toast(t("deleted"));openView(STATE.view);}};tr.querySelector(".row-actions").append(x);}
+      body.append(tr);});tb.append(body);c2.append(tb);}
+  wrap.append(c2);setView(wrap);
+}
+function dutyModal(d){const isNew=!d;d=d||{uid:"",title:"",dueDate:todayStr(),status:"pending"};
+  openModal(isNew?t("addDuty"):t("edit"),
+    memberSelect("dt_uid",d.uid)+`
+    <div class="field"><label>${t("title")}</label><input id="dt_title" class="inp" value="${d.title}"></div>
+    <div class="field"><label>${t("dueDate")}</label><input id="dt_due" class="inp" type="date" value="${d.dueDate}"></div>
+    <div class="field"><label>${t("status")}</label><select id="dt_status" class="inp">
+      <option value="pending" ${d.status==="pending"?"selected":""}>${t("pending")}</option>
+      <option value="done" ${d.status==="done"?"selected":""}>${t("done")}</option></select></div>`,
+    async()=>{const obj={uid:val("dt_uid"),title:val("dt_title"),dueDate:val("dt_due"),status:val("dt_status")};
+      if(!obj.uid||!obj.title){toast(t("required"));return false;}
+      if(isNew)await DB.add("duties",obj);else await DB.set("duties",d.id,obj);toast(t("saved"));openView(STATE.view);return true;});}
+function attModal(){openModal(t("markAttendance"),
+    memberSelect("at_uid","")+`
+    <div class="field"><label>${t("date")}</label><input id="at_date" class="inp" type="date" value="${todayStr()}"></div>
+    <div class="field"><label><input type="checkbox" id="at_present" checked style="width:auto"> ${t("present")}</label></div>`,
+    async()=>{const obj={uid:val("at_uid"),date:val("at_date"),present:document.getElementById("at_present").checked};
+      if(!obj.uid){toast(t("required"));return false;}await DB.add("attendance",obj);toast(t("saved"));openView(STATE.view);return true;});}
+
+/* ============================================================ BULK ATTENDANCE */
+async function viewBulkAttendance(){
+  if(STATE.profile.role==="member")return setView(el("div","empty",t("noAccess")));
+  await loadAll();const mem=visibleMembers();
+  const controls=document.getElementById("viewControls");
+  const dateInp=el("input");dateInp.type="date";dateInp.value=todayStr();dateInp.onchange=render;
+  const allP=el("button","btn sm",t("allPresent"));const allA=el("button","btn ghost sm",t("allAbsent"));
+  controls.append(el("span",null,t("date")+":"),dateInp,allP,allA);
+  const card=el("div","card");setView(card);
+  const checks={};
+  allP.onclick=()=>{mem.forEach(m=>{if(checks[m.id])checks[m.id].checked=true;});};
+  allA.onclick=()=>{mem.forEach(m=>{if(checks[m.id])checks[m.id].checked=false;});};
+  function render(){card.innerHTML="";const date=dateInp.value;
+    card.append(el("h3",null,`<span>🗓 ${t("markAttendance")} — ${date}</span>`));
+    if(!mem.length){card.append(el("div","empty",t("noData")));return;}
+    const tb=el("table");tb.innerHTML=`<thead><tr><th>${t("name")}</th><th>${t("group")}</th><th>${t("present")}</th></tr></thead>`;
+    const body=el("tbody");
+    mem.forEach(m=>{const existing=STATE.cache.att.find(a=>a.uid===m.id&&a.date===date);
+      const tr=el("tr");const td=el("td");const cb=el("input");cb.type="checkbox";cb.style.width="auto";
+      cb.checked=existing?!!existing.present:true;checks[m.id]=cb;td.append(cb);
+      const c1=el("td",null,m.nickname||m.name),c2=el("td",null,m.groupId||"—");
+      tr.append(c1,c2,td);body.append(tr);});
+    tb.append(body);card.append(tb);
+    const save=el("button","btn sm",t("saveAll"));save.style.marginTop="14px";
+    save.onclick=async()=>{const date=dateInp.value;
+      for(const m of mem){const present=checks[m.id].checked;
+        const existing=STATE.cache.att.find(a=>a.uid===m.id&&a.date===date);
+        if(existing)await DB.set("attendance",existing.id,{uid:m.id,date,present});
+        else await DB.add("attendance",{uid:m.id,date,present});}
+      await loadAll();toast(t("saved"));render();};
+    card.append(save);}
+  render();
+}
+
+/* ============================================================ DAILY TARGETS */
+async function viewTargets(){
+  if(STATE.profile.role==="member")return setView(el("div","empty",t("noAccess")));
+  await loadAll();const mem=visibleMembers();const today=todayStr();
+  const [types,actuals]=await Promise.all([DB.list("targetTypes"),DB.list("targetActuals")]);
+  const a=el("button","btn sm",t("addTargetType"));a.onclick=()=>targetTypeModal();document.getElementById("viewControls").append(a);
+  const wrap=el("div");
+  // --- manage target types (sub-parts) ---
+  const mc=el("div","card");mc.append(el("h3",null,`<span>🎯 ${t("targetType")}</span>`));
+  const ttbl=el("table");ttbl.innerHTML=`<thead><tr><th>${t("name")}</th><th>${t("unit")}</th><th>${t("defaultValue")}</th><th>${t("actions")}</th></tr></thead>`;
+  const ttb=el("tbody");
+  [[t("zikrTarget"),"/ "+t("today")],[t("readingTarget"),t("pages")]].forEach(b=>{const tr=el("tr");
+    tr.innerHTML=`<td>${b[0]}</td><td>${b[1]}</td><td>—</td><td><span class="pill info">●</span></td>`;ttb.append(tr);});
+  types.forEach(ty=>{const tr=el("tr");tr.innerHTML=`<td>${esc(ty.name)}</td><td>${esc(ty.unit||"—")}</td><td>${ty.defaultValue||0}</td><td class="row-actions"></td>`;
+    const e=el("button","btn ghost sm",t("edit"));e.onclick=()=>targetTypeModal(ty);
+    const d=el("button","btn danger sm","✕");d.onclick=async()=>{if(confirm(t("confirmDelete"))){await DB.del("targetTypes",ty.id);toast(t("deleted"));viewTargets();}};
+    tr.querySelector(".row-actions").append(e,d);ttb.append(tr);});
+  ttbl.append(ttb);mc.append(ttbl);wrap.append(mc);
+  // --- per-member targets ---
+  const card=el("div","card");card.append(el("h3",null,`<span>👥 ${t("targets")}</span>`));
+  if(!mem.length){card.append(el("div","empty",t("noData")));wrap.append(card);setView(wrap);return;}
+  const tb=el("table");
+  let head=`<th>${t("name")}</th><th>${t("zikrTarget")}</th><th>${t("readingTarget")}</th>`;
+  types.forEach(ty=>{head+=`<th>${esc(ty.name)} (${t("value")})</th><th>${esc(ty.name)} (${t("today")})</th>`;});
+  head+=`<th></th>`;
+  tb.innerHTML=`<thead><tr>${head}</tr></thead>`;
+  const body=el("tbody");
+  mem.forEach(m=>{
+    const zToday=STATE.cache.zikr.filter(z=>z.uid===m.id&&z.date===today).reduce((s,z)=>s+z.count,0);
+    const rToday=STATE.cache.reading.filter(r=>r.uid===m.id&&r.date===today).reduce((s,r)=>s+r.pages,0);
+    const zPct=Math.min(100,zToday/((m.tgtZikrPerDay||100))*100);
+    const rPct=Math.min(100,rToday/((m.tgtReadingPerDay||10))*100);
+    const mt=m.targets||{};
+    let cells=`<td>${m.nickname||m.name}</td>
+      <td><input class="inp sm" id="tz_${m.id}" type="number" value="${m.tgtZikrPerDay||100}"><div>${scorePill(zPct)}</div></td>
+      <td><input class="inp sm" id="tr_${m.id}" type="number" value="${m.tgtReadingPerDay||10}"><div>${scorePill(rPct)}</div></td>`;
+    types.forEach(ty=>{
+      const tgt=(mt[ty.id]!=null)?mt[ty.id]:(ty.defaultValue||0);
+      const ex=actuals.find(x=>x.uid===m.id&&x.typeId===ty.id&&x.date===today);
+      const av=ex?ex.value:0;const pct=tgt>0?Math.min(100,av/tgt*100):0;
+      cells+=`<td><input class="inp sm" id="cv_${m.id}_${ty.id}" type="number" value="${tgt}"></td>
+              <td><input class="inp sm" id="ca_${m.id}_${ty.id}" type="number" value="${av}"><div>${scorePill(pct)}</div></td>`;
+    });
+    cells+=`<td class="row-actions"></td>`;
+    const tr=el("tr");tr.innerHTML=cells;
+    const sv=el("button","btn sm",t("save"));
+    sv.onclick=async()=>{
+      const tz=+document.getElementById("tz_"+m.id).value||100;
+      const trr=+document.getElementById("tr_"+m.id).value||10;
+      const targets={...(m.targets||{})};
+      for(const ty of types){
+        targets[ty.id]=+document.getElementById("cv_"+m.id+"_"+ty.id).value||0;
+        const av=+document.getElementById("ca_"+m.id+"_"+ty.id).value||0;
+        const ex=actuals.find(x=>x.uid===m.id&&x.typeId===ty.id&&x.date===today);
+        if(ex)await DB.set("targetActuals",ex.id,{uid:m.id,typeId:ty.id,date:today,value:av});
+        else if(av)await DB.add("targetActuals",{uid:m.id,typeId:ty.id,date:today,value:av});
+      }
+      await DB.set("users",m.id,{...m,tgtZikrPerDay:tz,tgtReadingPerDay:trr,targets});
+      STATE.members=await DB.list("users");toast(t("saved"));viewTargets();
+    };
+    tr.querySelector(".row-actions").append(sv);body.append(tr);
+  });
+  tb.append(body);card.append(tb);wrap.append(card);setView(wrap);
+}
+function targetTypeModal(ty){const isNew=!ty;ty=ty||{name:"",unit:"",defaultValue:0};
+  openModal(isNew?t("addTargetType"):t("edit"),`
+    <div class="field"><label>${t("name")}</label><input id="tt_name" class="inp" value="${esc(ty.name)}"></div>
+    <div class="field"><label>${t("unit")}</label><input id="tt_unit" class="inp" value="${esc(ty.unit||"")}" placeholder="pages, times, minutes…"></div>
+    <div class="field"><label>${t("defaultValue")}</label><input id="tt_def" class="inp" type="number" value="${ty.defaultValue||0}"></div>`,
+    async()=>{const obj={name:val("tt_name"),unit:val("tt_unit"),defaultValue:+val("tt_def")||0};
+      if(!obj.name){toast(t("required"));return false;}
+      if(isNew)await DB.add("targetTypes",obj);else await DB.set("targetTypes",ty.id,obj);
+      toast(t("saved"));viewTargets();return true;});
+}
+
+/* ============================================================ COMPREHENSION TESTS */
+async function viewTests(){
+  if(STATE.profile.role==="member")return setView(el("div","empty",t("noAccess")));
+  const tests=await DB.list("tests");
+  const a=el("button","btn sm",t("createTest"));a.onclick=()=>testEditor();document.getElementById("viewControls").append(a);
+  if(!tests.some(x=>x.title===STARTER_TEST.title)){const sd=el("button","btn ghost sm","➕ İrşad Ekseni (30)");sd.onclick=async()=>{await DB.add("tests",{...STARTER_TEST,createdAt:todayStr()});toast(t("saved"));viewTests();};document.getElementById("viewControls").append(sd);}
+  const card=el("div","card");card.append(el("h3",null,`<span>📝 ${t("tests")}</span>`));
+  if(!tests.length)card.append(el("div","empty",t("noTests")));
+  else{const tb=el("table");
+    tb.innerHTML=`<thead><tr><th>${t("testTitle")}</th><th>${t("book")}</th><th>${t("group")}</th><th>${t("questionsN")}</th><th>${t("actions")}</th></tr></thead>`;
+    const body=el("tbody");
+    tests.forEach(ts=>{const tr=el("tr");
+      tr.innerHTML=`<td>${esc(ts.title)}</td><td>${esc(ts.book||"—")}</td><td>${ts.groupId||"—"}</td><td>${(ts.questions||[]).length}</td><td class="row-actions"></td>`;
+      const act=tr.querySelector(".row-actions");
+      const r=el("button","btn ghost sm",t("results"));r.onclick=()=>viewTestResults(ts);
+      const e=el("button","btn ghost sm",t("edit"));e.onclick=()=>testEditor(ts);
+      const d=el("button","btn danger sm","✕");d.onclick=async()=>{if(confirm(t("confirmDelete"))){await DB.del("tests",ts.id);toast(t("deleted"));viewTests();}};
+      act.append(r,e,d);body.append(tr);});
+    tb.append(body);card.append(tb);}
+  setView(card);
+}
+function testEditor(test){
+  const isNew=!test;
+  const data={id:test?test.id:null,title:test?(test.title||""):"",book:test?(test.book||""):"",groupId:test?(test.groupId||""):"",
+    questions:test?JSON.parse(JSON.stringify(test.questions||[])):[]};
+  const vc=document.getElementById("viewControls");vc.innerHTML="";
+  const back=el("button","btn ghost sm","← "+t("tests"));back.onclick=()=>viewTests();vc.append(back);
+  const card=el("div","card");
+  card.innerHTML=`<h3><span>📝 ${isNew?t("createTest"):t("editTest")}</span></h3>
+    <div class="grid2">
+      <div class="field"><label>${t("testTitle")}</label><input id="te_title" class="inp"></div>
+      <div class="field"><label>${t("book")}</label><input id="te_book" class="inp"></div>
+    </div>
+    <div class="field"><label>${t("assignGroup")}</label><input id="te_group" class="inp" placeholder="g1"></div>
+    <div id="te_qs"></div>`;
+  setView(card);
+  document.getElementById("te_title").value=data.title;
+  document.getElementById("te_book").value=data.book;
+  document.getElementById("te_group").value=data.groupId;
+  const qbox=document.getElementById("te_qs");
+  function syncFromDOM(){
+    data.questions.forEach((q,i)=>{
+      const qt=document.getElementById("q_text_"+i);if(qt)q.q=qt.value;
+      const ty=document.getElementById("q_type_"+i);if(ty)q.type=ty.value;
+      const an=document.querySelector('input[name="q_ans_'+i+'"]:checked');
+      if(q.type==="tf"){q.answer=an?(an.value==="true"):true;}
+      else{q.options=q.options||["","","",""];for(let o=0;o<4;o++){const oi=document.getElementById("q_opt_"+i+"_"+o);if(oi)q.options[o]=oi.value;}q.answer=an?+an.value:0;}
+    });
+  }
+  function renderQs(){
+    qbox.innerHTML="";
+    data.questions.forEach((q,i)=>{
+      const box=el("div","card");box.style.background="var(--bg2)";
+      const mcq=q.type!=="tf";
+      box.innerHTML=`
+        <div class="field"><label>${t("question")} ${i+1}</label><input id="q_text_${i}" class="inp" value="${esc(q.q||"")}"></div>
+        <div class="field"><label>${t("questionType")}</label>
+          <select id="q_type_${i}" class="inp" style="max-width:240px">
+            <option value="mcq" ${mcq?"selected":""}>${t("mcq")}</option>
+            <option value="tf" ${!mcq?"selected":""}>${t("trueFalse")}</option>
+          </select></div>
+        <div id="q_body_${i}"></div>`;
+      qbox.append(box);
+      const bodyEl=box.querySelector("#q_body_"+i);
+      function renderBody(){
+        bodyEl.innerHTML="";
+        if(q.type==="tf"){
+          bodyEl.innerHTML=`<div class="field"><label>${t("correctAnswer")}</label>
+            <label style="display:inline-flex;gap:6px;margin-right:16px"><input type="radio" name="q_ans_${i}" value="true" ${q.answer!==false?"checked":""} style="width:auto"> ${t("trueLabel")}</label>
+            <label style="display:inline-flex;gap:6px"><input type="radio" name="q_ans_${i}" value="false" ${q.answer===false?"checked":""} style="width:auto"> ${t("falseLabel")}</label></div>`;
+        }else{
+          q.options=q.options||["","","",""];
+          let h=`<label style="display:block;margin-bottom:6px">${t("optionLabel")} / ${t("correctAnswer")}</label>`;
+          for(let o=0;o<4;o++){h+=`<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+            <input type="radio" name="q_ans_${i}" value="${o}" ${(+q.answer||0)===o?"checked":""} style="width:auto">
+            <input id="q_opt_${i}_${o}" class="inp" placeholder="${t("optionLabel")} ${o+1}" value="${esc(q.options[o]||"")}"></div>`;}
+          bodyEl.innerHTML=h;
+        }
+      }
+      renderBody();
+      box.querySelector("#q_type_"+i).onchange=e=>{syncFromDOM();q.type=e.target.value;renderBody();};
+      const rm=el("button","btn danger sm",t("delete"));rm.onclick=()=>{syncFromDOM();data.questions.splice(i,1);renderQs();};
+      box.append(rm);
+    });
+    const bar=el("div");bar.style.marginTop="10px";
+    const add=el("button","btn sm",t("addQuestion"));add.onclick=()=>{syncFromDOM();data.questions.push({type:"mcq",q:"",options:["","","",""],answer:0});renderQs();};
+    const save=el("button","btn sm",t("saveTest"));save.style.marginLeft="8px";
+    save.onclick=async()=>{syncFromDOM();
+      const obj={title:document.getElementById("te_title").value.trim(),book:document.getElementById("te_book").value.trim(),
+        groupId:document.getElementById("te_group").value.trim(),questions:data.questions,createdAt:todayStr()};
+      if(!obj.title||!obj.questions.length){toast(t("required"));return;}
+      if(data.id)await DB.set("tests",data.id,obj);else await DB.add("tests",obj);
+      toast(t("saved"));viewTests();};
+    bar.append(add,save);qbox.append(bar);
+  }
+  renderQs();
+}
+async function viewTestResults(test){
+  const subs=(await DB.list("submissions")).filter(x=>x.testId===test.id);
+  const vc=document.getElementById("viewControls");vc.innerHTML="";
+  const back=el("button","btn ghost sm","← "+t("tests"));back.onclick=()=>viewTests();vc.append(back);
+  const card=el("div","card");card.append(el("h3",null,`<span>📊 ${t("results")}: ${esc(test.title)}</span>`));
+  if(!subs.length)card.append(el("div","empty",t("noData")));
+  else{const tb=el("table");
+    tb.innerHTML=`<thead><tr><th>${t("member")}</th><th>${t("date")}</th><th>${t("yourScore")}</th><th>${t("evaluation")}</th></tr></thead>`;
+    const body=el("tbody");
+    subs.sort((a,b)=>(b.date||"").localeCompare(a.date||"")).forEach(x=>{const pct=x.score/x.maxScore*100;const tr=el("tr");
+      tr.innerHTML=`<td>${memberName(x.uid)}</td><td>${x.date}</td><td class="score">${x.score}/${x.maxScore}</td><td>${scorePill(pct)}</td>`;body.append(tr);});
+    tb.append(body);card.append(tb);}
+  setView(card);
+}
+async function viewMyTests(){
+  const me=STATE.profile;
+  const [tests,subs]=await Promise.all([DB.list("tests"),DB.list("submissions")]);
+  const mine=tests.filter(ts=>!ts.groupId||ts.groupId===me.groupId);
+  const card=el("div","card");card.append(el("h3",null,`<span>📝 ${t("myTests")}</span>`));
+  if(!mine.length){card.append(el("div","empty",t("noTests")));setView(card);return;}
+  const tb=el("table");
+  tb.innerHTML=`<thead><tr><th>${t("testTitle")}</th><th>${t("book")}</th><th>${t("questionsN")}</th><th>${t("status")}</th><th></th></tr></thead>`;
+  const body=el("tbody");
+  mine.forEach(ts=>{const sub=subs.filter(s=>s.testId===ts.id&&s.uid===me.id).sort((a,b)=>(b.date||"").localeCompare(a.date||""))[0];
+    const tr=el("tr");
+    tr.innerHTML=`<td>${esc(ts.title)}</td><td>${esc(ts.book||"—")}</td><td>${(ts.questions||[]).length}</td>
+      <td>${sub?`<span class="pill good">${t("alreadyTaken")}</span> ${scorePill(sub.score/sub.maxScore*100)}`:`<span class="pill warn">${t("pending")}</span>`}</td>
+      <td class="row-actions"></td>`;
+    const btn=el("button","btn sm",sub?t("takeTest"):t("startTest"));btn.onclick=()=>takeTestView(ts);
+    tr.querySelector(".row-actions").append(btn);body.append(tr);});
+  tb.append(body);card.append(tb);setView(card);
+}
+function takeTestView(test){
+  const vc=document.getElementById("viewControls");vc.innerHTML="";
+  const back=el("button","btn ghost sm","← "+t("myTests"));back.onclick=()=>viewMyTests();vc.append(back);
+  const card=el("div","card");card.innerHTML=`<h3><span>📝 ${esc(test.title)}</span></h3>`;
+  const qs=test.questions||[];
+  qs.forEach((q,i)=>{const box=el("div","card");box.style.background="var(--bg2)";
+    let h=`<div style="font-weight:600;margin-bottom:8px">${i+1}. ${esc(q.q)}</div>`;
+    if(q.type==="tf"){
+      h+=`<label style="display:inline-flex;gap:6px;margin-right:16px"><input type="radio" name="a_${i}" value="true" style="width:auto"> ${t("trueLabel")}</label>
+          <label style="display:inline-flex;gap:6px"><input type="radio" name="a_${i}" value="false" style="width:auto"> ${t("falseLabel")}</label>`;
+    }else{(q.options||[]).forEach((op,o)=>{if(op!=="")h+=`<label style="display:flex;gap:8px;margin-bottom:6px"><input type="radio" name="a_${i}" value="${o}" style="width:auto"> ${esc(op)}</label>`;});}
+    box.innerHTML=h;card.append(box);});
+  const submit=el("button","btn sm",t("submitTest"));
+  submit.onclick=async()=>{
+    let score=0;const answers=[];
+    qs.forEach((q,i)=>{const sel=document.querySelector('input[name="a_'+i+'"]:checked');const v=sel?sel.value:null;answers.push(v);
+      if(q.type==="tf"){if(sel&&((v==="true")===(q.answer!==false)))score++;}
+      else{if(sel&&+v===(+q.answer||0))score++;}});
+    const max=qs.length;
+    await DB.add("submissions",{uid:STATE.profile.id,testId:test.id,answers,score,maxScore:max,date:todayStr()});
+    await DB.add("comprehension",{uid:STATE.profile.id,book:test.title,score,maxScore:max,date:todayStr(),notes:"Auto: comprehension test"});
+    toast(t("saved"));
+    const pct=score/max*100;
+    const res=el("div","card");res.append(el("h3",null,`<span>${t("result")}</span>`));
+    res.append(el("div",null,`<p style="font-size:18px">${t("yourScore")}: <b>${score} / ${max}</b> &nbsp; ${scorePill(pct)}</p>`));
+    const b=el("button","btn sm","← "+t("myTests"));b.onclick=()=>viewMyTests();res.append(b);
+    setView(res);
+  };
+  card.append(submit);setView(card);
+}
+
+/* ============================================================ REPORTS (date-range) */
+let REPORT_RANGE=null;
+function rangeFromPeriod(p){const today=todayStr();const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10);};
+  if(p==="today")return{from:today,to:today};
+  if(p==="7")return{from:d(6),to:today};
+  if(p==="30")return{from:d(29),to:today};
+  if(p==="month"){const x=new Date();return{from:x.toISOString().slice(0,8)+"01",to:today};}
+  return null;}
+async function viewReports(){
+  await loadAll();const mem=visibleMembers();const controls=document.getElementById("viewControls");
+  const sel=el("select");
+  [["all","allTime"],["today","today"],["7","last7"],["30","last30"],["month","thisMonth"],["custom","custom"]].forEach(([v,k])=>{
+    const o=document.createElement("option");o.value=v;o.textContent=t(k);sel.append(o);});
+  const from=el("input");from.type="date";const to=el("input");to.type="date";to.value=todayStr();
+  const apply=el("button","btn sm",t("apply"));const exp=el("button","btn sm",t("exportCsv"));
+  controls.append(el("span",null,t("period")+":"),sel,el("span",null,t("from")),from,el("span",null,t("to")),to,apply,exp);
+  function curRange(){if(sel.value==="custom")return{from:from.value||null,to:to.value||null};return rangeFromPeriod(sel.value);}
+  sel.onchange=()=>{const r=rangeFromPeriod(sel.value);if(r){from.value=r.from;to.value=r.to;}REPORT_RANGE=curRange();render();};
+  apply.onclick=()=>{REPORT_RANGE=curRange();render();};
+  exp.onclick=()=>exportCSV(mem,REPORT_RANGE);
+  const host=el("div");setView(host);
+  function render(){host.innerHTML="";host.append(rankingTable(mem,REPORT_RANGE));}
+  render();
+}
+function exportCSV(mem,range){
+  const ranked=mem.map(m=>({m,comp:compAvg(m.id,range),pray:prayerRate(m.id,range),zikr:zikrRate(m.id,range),
+    read:readingRate(m.id,range),duty:dutyRate(m.id,range),att:attRate(m.id,range),score:overall(m.id,range)}))
+    .sort((a,b)=>(b.score||0)-(a.score||0));
+  const head=["Rank","Name","Group","Comprehension%","Prayer%","Zikr%","Reading%","Duty%","Attendance%","Overall%","Evaluation"];
+  const lab=v=>v==null?"":v>=85?"Excellent":v>=70?"Good":v>=50?"Fair":"Weak";const r1=v=>v==null?"":Math.round(v);
+  const rows=ranked.map((r,i)=>[i+1,(r.m.nickname||r.m.name),r.m.groupId||"",r1(r.comp),r1(r.pray),r1(r.zikr),r1(r.read),r1(r.duty),r1(r.att),r1(r.score),lab(r.score)].map(x=>`"${x}"`).join(","));
+  const csv=[head.join(","),...rows].join("\n");const blob=new Blob([csv],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="evaluation_report.csv";a.click();
+}
+
+/* ============================================================ MEMBER PROFILE */
+async function viewMyProfile(){
+  await loadAll();const id=STATE.profile.id;const me=memberById(id)||STATE.profile;const today=todayStr();
+  const wrap=el("div");
+  wrap.append(kpiRow([
+    [t("avgComprehension"),fmtPct(compAvg(id)),compAvg(id)],
+    [t("prayerRate"),fmtPct(prayerRate(id)),prayerRate(id)],
+    [t("zikrAchievement"),fmtPct(zikrRate(id)),zikrRate(id)],
+    [t("readingRate"),fmtPct(readingRate(id)),readingRate(id)],
+    [t("attendanceRate"),fmtPct(attRate(id)),attRate(id)],
+    [t("overallScore"),fmtPct(overall(id)),overall(id)]
+  ]));
+  const zToday=STATE.cache.zikr.filter(z=>z.uid===id&&z.date===today).reduce((s,z)=>s+z.count,0);
+  const rToday=STATE.cache.reading.filter(r=>r.uid===id&&r.date===today).reduce((s,r)=>s+r.pages,0);
+  const pToday=STATE.cache.prayers.find(p=>p.uid===id&&p.date===today);
+  const pDone=pToday?PRAYERS.filter(k=>pToday[k]).length:0;
+  const ac=el("div","card");ac.append(el("h3",null,`<span>🎯 ${t("achievement")} — ${today}</span>`));
+  ac.append(el("div",null,`<p style="font-size:14px;line-height:2">
+    🕌 ${t("prayerRate")}: <b>${pDone}/${PRAYERS.length}</b> ${scorePill(pDone/PRAYERS.length*100)}<br>
+    📿 ${t("zikrAchievement")}: <b>${zToday}/${me.tgtZikrPerDay||100}</b> ${scorePill(Math.min(100,zToday/((me.tgtZikrPerDay||100))*100))} <span style="color:var(--muted)">${t("vsTarget")}</span><br>
+    📚 ${t("readingRate")}: <b>${rToday}/${me.tgtReadingPerDay||10} ${t("pages")}</b> ${scorePill(Math.min(100,rToday/((me.tgtReadingPerDay||10))*100))} <span style="color:var(--muted)">${t("vsTarget")}</span></p>`));
+  wrap.append(ac);
+  wrap.append(trendCard([id]));
+  setView(wrap);
+}
+
+/* ============================================================ MODAL + UTIL */
+function memberSelect(id,sel){
+  const list=visibleMembers().concat(STATE.profile.role==="admin"?STATE.members.filter(m=>m.role!=="member"):[]);
+  const uniq=[...new Map(list.map(m=>[m.id,m])).values()];
+  return `<div class="field"><label>${t("member")}</label><select id="${id}" class="inp">
+    <option value="">${t("selectMember")}</option>
+    ${uniq.map(m=>`<option value="${m.id}" ${m.id===sel?"selected":""}>${m.nickname||m.name}</option>`).join("")}</select></div>`;
+}
+function val(id){return document.getElementById(id).value.trim();}
+function openModal(title,bodyHtml,onSave){const m=document.getElementById("modal");
+  m.innerHTML=`<h3>${title}</h3>${bodyHtml}<div class="modal-actions">
+    <button class="btn ghost sm" id="md_cancel">${t("cancel")}</button>
+    <button class="btn sm" id="md_save">${t("save")}</button></div>`;
+  document.getElementById("modalBg").classList.add("open");
+  document.getElementById("md_cancel").onclick=closeModal;
+  document.getElementById("md_save").onclick=async()=>{const ok=await onSave();if(ok!==false)closeModal();};}
+function closeModal(){document.getElementById("modalBg").classList.remove("open");}
+document.getElementById("modalBg").addEventListener("click",e=>{if(e.target.id==="modalBg")closeModal();});
+let toastT;function toast(msg){const e=document.getElementById("toast");e.textContent=msg;e.classList.add("show");
+  clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),2400);}
+</script>
+</body>
+</html>

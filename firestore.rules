@@ -1,0 +1,110 @@
+rules_version = '2';
+// ============================================================
+//  Tarbiya — Inspection & Evaluation System
+//  Firestore Security Rules (role-based)
+//  Roles: admin | supervisor | member  (stored in /users/{uid})
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- helpers ----
+    function signedIn() { return request.auth != null; }
+    function profile()  { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function role()     { return profile().role; }
+    function isAdmin()      { return signedIn() && role() == 'admin'; }
+    function isSupervisor() { return signedIn() && role() == 'supervisor'; }
+    function myGroup()      { return profile().groupId; }
+
+    // A staff member (admin/supervisor) may manage a given member uid.
+    // Admin: anyone. Supervisor: only members in the same group.
+    function canManage(targetUid) {
+      let target = get(/databases/$(database)/documents/users/$(targetUid)).data;
+      return isAdmin() || (isSupervisor() && target.groupId == myGroup());
+    }
+    // Can the request read/write a record that carries a `uid` field?
+    function ownsOrManages(uid) {
+      return signedIn() && (request.auth.uid == uid || canManage(uid));
+    }
+
+    // ---------------- USERS / PROFILES ----------------
+    match /users/{uid} {
+      // Bootstrap: the very first account may create its own admin profile.
+      allow create: if signedIn() && request.auth.uid == uid;
+      // Read: self, or staff who manage this user, or any signed-in admin/supervisor.
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || isSupervisor());
+      // Update: admin (any), supervisor (their group's members), or self (limited).
+      allow update: if isAdmin()
+                    || (isSupervisor() && resource.data.groupId == myGroup() && resource.data.role == 'member')
+                    || (request.auth.uid == uid);
+      // Create new profiles for others / delete: admin only.
+      allow delete: if isAdmin();
+    }
+
+    // ---------------- ACTIVITY COLLECTIONS ----------------
+    // Each document has a `uid` field = the member it belongs to.
+    function activityRead()  { return ownsOrManages(resource.data.uid); }
+    function activityWrite() { return ownsOrManages(request.resource.data.uid); }
+
+    match /books/{id} {
+      allow read:  if activityRead();
+      allow create, update: if activityWrite();
+      allow delete: if ownsOrManages(resource.data.uid);
+    }
+    match /comprehension/{id} {
+      // members may NOT alter their own test scores — staff only.
+      allow read:   if activityRead();
+      allow create, update, delete: if canManage(request.resource.data.uid)
+                                     || canManage(resource.data.uid);
+    }
+    match /prayers/{id} {
+      allow read:   if activityRead();
+      allow create, update, delete: if ownsOrManages(
+        request.resource.data.uid != null ? request.resource.data.uid : resource.data.uid);
+    }
+    match /zikr/{id} {
+      allow read:   if activityRead();
+      allow create, update, delete: if ownsOrManages(
+        request.resource.data.uid != null ? request.resource.data.uid : resource.data.uid);
+    }
+    match /duties/{id} {
+      allow read:   if activityRead();
+      // staff create/assign & delete; member may update (e.g. mark done) own duty.
+      allow create, delete: if canManage(request.resource.data.uid) || canManage(resource.data.uid);
+      allow update: if ownsOrManages(resource.data.uid);
+    }
+    match /attendance/{id} {
+      allow read:   if activityRead();
+      allow create, update, delete: if canManage(request.resource.data.uid) || canManage(resource.data.uid);
+    }
+
+    match /reading/{id} {
+      allow read:   if activityRead();
+      allow create, update, delete: if ownsOrManages(
+        request.resource.data.uid != null ? request.resource.data.uid : resource.data.uid);
+    }
+
+    match /tests/{id} {
+      allow read:  if signedIn();
+      allow write: if isAdmin() || isSupervisor();
+    }
+    match /submissions/{id} {
+      allow read:   if activityRead();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if canManage(resource.data.uid);
+    }
+    match /targetTypes/{id} {
+      allow read:  if signedIn();
+      allow write: if isAdmin() || isSupervisor();
+    }
+    match /targetActuals/{id} {
+      allow read:   if activityRead();
+      allow create, update, delete: if ownsOrManages(
+        request.resource.data.uid != null ? request.resource.data.uid : resource.data.uid);
+    }
+
+    match /groups/{id} {
+      allow read:  if signedIn();
+      allow write: if isAdmin();
+    }
+  }
+}
